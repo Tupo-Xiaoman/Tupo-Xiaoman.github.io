@@ -31,11 +31,11 @@ export const practice: Practice[] = [
   },
   {
     no: '03',
-    en: 'Self-media',
-    cn: '自媒体 · 七个系列',
-    note: '选题 · 出图 · 剪辑 · 发布，共 47 条',
-    href: '/work/tiktok/',
-    img: '/images/tiktok/s6/01.webp',
+    en: 'Poster',
+    cn: '海报 · 印刷稿',
+    note: '四组 · 18 张，字与图各让一步',
+    href: '/work/poster/',
+    img: '/images/poster/p01.webp',
   },
   {
     no: '04',

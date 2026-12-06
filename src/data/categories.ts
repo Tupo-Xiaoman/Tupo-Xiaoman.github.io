@@ -10,6 +10,8 @@ export type Category = {
   cn: string;
   count: number;
   status: 'open' | 'soon';
+  /** true = 先不上站（数据留着，页面临时摘掉） */
+  hidden?: boolean;
   blurb?: string;
 };
 
@@ -21,6 +23,8 @@ export const categories: Category[] = [
     cn: '抖音帐号',
     count: 47,
     status: 'open',
+    hidden: true,
+    hidden: true,
     blurb: '七个系列，47 条影像。片单 + 可推拉画布。',
   },
   {

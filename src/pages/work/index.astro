@@ -3,13 +3,14 @@ import Base from '../../layouts/Base.astro';
 import GhostWord from '../../components/GhostWord.astro';
 import { categories } from '../../data/categories';
 
-const total = categories.reduce((n, c) => n + c.count, 0);
-const openable = categories.filter((c) => c.status === 'open').length;
+const visible = categories.filter((c) => !c.hidden);
+const total = visible.reduce((n, c) => n + c.count, 0);
+const openable = visible.filter((c) => c.status === 'open').length;
 ---
 
 <Base
-  title="Work — 刘启征"
-  description="Work by category: TikTok, AI film, game, 3D/VFX, product UI, identity, poster."
+  title="Work — Tupo_小满"
+  description="Work by category: AI film, game, 3D/VFX, product UI, identity, poster."
 >
   <section class="page-head wrap">
     <GhostWord text="Work" />
@@ -17,9 +18,9 @@ const openable = categories.filter((c) => c.status === 'open').length;
       <span class="line-mask"><span style="--i:0">Work</span></span>
     </h1>
     <p class="t-meta" data-reveal style="--d:1">
-      {categories.length} categories · {total} pieces · {openable} open
+      {visible.length} categories · {total} pieces · {openable} open
     </p>
-    <p class="cn" data-reveal style="--d:2">{categories.length} 个大类 · 共 {total} 件 · 已开放 {openable} 个</p>
+    <p class="cn" data-reveal style="--d:2">{visible.length} 个大类 · 共 {total} 件 · 已开放 {openable} 个</p>
     <p class="t-meta" data-reveal style="--d:3">
       <a class="link-u" href="/atlas/">Atlas 创作星图 → 按做出来的日子排</a>
     </p>
@@ -28,14 +29,14 @@ const openable = categories.filter((c) => c.status === 'open').length;
   <section class="wrap" style="padding-bottom: clamp(64px, 10vw, 160px)">
     <nav class="cat-list" aria-label="作品分类">
       {
-        categories.map((c) => (
+        visible.map((c, i) => (
           <a
             class:list={['cat-row', `cat-row--${c.status}`]}
             href={c.status === 'open' ? `/work/${c.slug}/` : undefined}
             aria-disabled={c.status === 'soon' ? 'true' : undefined}
             data-reveal
           >
-            <span class="cat-row__no">{c.no}</span>
+            <span class="cat-row__no">{String(i + 1).padStart(2, '0')}</span>
             <span class="cat-row__name">
               <span class="cat-row__en">{c.en}</span>
               <span class="cat-row__cn">{c.cn}</span>

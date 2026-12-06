@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import StarPlate from '../components/StarPlate.astro';
 import Field from '../components/Field.astro';
 import { practice } from '../data/practice';
+import { categories } from '../data/categories';
+const visibleCategories = categories.filter((c) => !c.hidden);
 ---
 
 <Base>
@@ -12,7 +14,7 @@ import { practice } from '../data/practice';
     <div class="hero__grid">
       <div class="hero__intro">
         <div class="hero__top" data-reveal>
-          <p class="mono" data-boot>Film · Game · VFX · Self-media</p>
+          <p class="mono" data-boot>Film · Game · VFX · Poster</p>
         </div>
 
         <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal>
@@ -82,7 +84,7 @@ import { practice } from '../data/practice';
   <section class="section wrap prac-sec">
     <div class="section-head">
       <p class="mono" data-reveal data-tw>Practice <span class="cn cn--inline">在做什么</span></p>
-      <a class="link-u mono" href="/work/" data-cursor="hover">All categories (7)</a>
+      <a class="link-u mono" href="/work/" data-cursor="hover">All categories ({visibleCategories.length})</a>
     </div>
 
     <div class="prac-stage">
