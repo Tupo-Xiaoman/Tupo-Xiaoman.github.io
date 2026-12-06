@@ -10,7 +10,7 @@ const openable = visible.filter((c) => c.status === 'open').length;
 
 <Base
   title="Work — Tupo_小满"
-  description="Work by category: AI film, game, 3D/VFX, product UI, identity, poster."
+  description="Work by category: AI film, game, TikTok self-media, product UI, identity, poster."
 >
   <section class="page-head wrap">
     <GhostWord text="Work" />
@@ -41,7 +41,9 @@ const openable = visible.filter((c) => c.status === 'open').length;
               <span class="cat-row__en">{c.en}</span>
               <span class="cat-row__cn">{c.cn}</span>
             </span>
-            <span class="cat-row__meta">{c.count} {c.count === 1 ? 'piece' : 'pieces'}</span>
+            <span class="cat-row__meta">
+              {c.status === 'open' ? `${c.count} ${c.count === 1 ? 'piece' : 'pieces'}` : '—'}
+            </span>
             <span class="cat-row__state">{c.status === 'open' ? 'Open →' : 'Soon'}</span>
           </a>
         ))
