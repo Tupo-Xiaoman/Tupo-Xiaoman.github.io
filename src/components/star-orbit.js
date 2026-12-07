@@ -23,7 +23,12 @@ function mix(a,b,t){
 export function createOrbit(){
   let q=[...initial],velocity=[0,0,0],target=null,direction=1;
   return {
-    apply(p){const v=q.slice(0,3),t=cross(v,p).map(x=>2*x),c=cross(v,t);return p.map((x,i)=>x+q[3]*t[i]+c[i])},
+    apply([x,y,z]){
+      // Avoid temporary vectors and map callbacks for every projected point on every frame.
+      const [qx,qy,qz,qw]=q;
+      const tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);
+      return [x+qw*tx+qy*tz-qz*ty,y+qw*ty+qz*tx-qx*tz,z+qw*tz+qx*ty-qy*tx];
+    },
     drag(dx,dy,seconds){
       const delta=[-dy,dx,0],angle=Math.hypot(...delta);if(!angle)return;
       target=null;q=mul(axisAngle(delta,angle),q);

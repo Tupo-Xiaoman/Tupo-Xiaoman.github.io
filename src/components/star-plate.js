@@ -27,12 +27,6 @@ function mount(root) {
   const works = JSON.parse(root.dataset.works || '[]');
   const stage = $('[data-stage]'), scroll = $('[data-scroll]');
   const canvas = $('[data-canvas]'), ctx = canvas?.getContext('2d');
-  if (canvas && ctx) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = 800 * dpr;
-    canvas.height = 800 * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
   const ink = root.classList.contains('is-compact') ? '255,255,255' : '236,233,227';
   const nodes = [...root.querySelectorAll('[data-star]')], indexes = [...root.querySelectorAll('[data-index]')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,11 +36,10 @@ function mount(root) {
   let selected = -1, scale = .5, width = 400;
   let paused = false, hover = false, visible = true, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
-  let entrance = 0, entered = false, revealStarted = false;
+  let entrance = 0, entered = false, revealStarted = false, entranceAt = null;
   let mechanism=0;
   let ringPhases=[[1,0],[1,0],[1,0]];
   let drag=null, suppressClick=false;
-  let pageY=window.scrollY, scrollIdleAt=0, lastPaint=0;
   const sensitivity=()=>Math.PI*2/Math.max(width,280);
   function release(e){
     if(!drag||e.pointerId!==drag.id)return;
@@ -132,13 +125,16 @@ function mount(root) {
   function progress(layer){const delay=[0,.16,.3,.05,.4][layer];return Math.max(0,Math.min(1,(entrance-delay)/(1-delay)))}
   function project(p,layer=4) {
     if(layer===1||layer===2)p=revolve(p,ringAxes[layer],ringPhases[layer]);
-    const u=progress(layer),fold=Math.pow(1-u,3);
+    const u=entered?1:progress(layer),fold=Math.pow(1-u,3);
     let [x,y,z]=p;
-    if(layer<3){
-      [x,y,z]=orient(p,fold*[86,-110,135][layer],fold*[-140,170,-200][layer]);
-      const spread=1+fold*[1.6,.95,.7][layer];x*=spread;y*=spread;z*=spread;
-      y+=fold*[120,-160,100][layer];
-    }else {const spread=1+fold*(layer===3?.9:1.4);x*=spread;y*=spread;z-=fold*380}
+    // Once assembled, skip the entrance trigonometry for every line endpoint and star.
+    if(!entered){
+      if(layer<3){
+        [x,y,z]=orient(p,fold*[86,-110,135][layer],fold*[-140,170,-200][layer]);
+        const spread=1+fold*[1.6,.95,.7][layer];x*=spread;y*=spread;z*=spread;
+        y+=fold*[120,-160,100][layer];
+      }else {const spread=1+fold*(layer===3?.9:1.4);x*=spread;y*=spread;z-=fold*380}
+    }
     let [X,Y,Z]=orbit.apply([x,y,z]);Z=Math.min(660,Z);
     const k=920/(920-Z);
     return {x:X*k,y:Y*k,k,alpha:Math.min(1,u*5),depth:Math.max(0,Math.min(1,(Z+330)/660))};
@@ -149,13 +145,13 @@ function mount(root) {
     if (ctx) {
       ctx.clearRect(0, 0, 800, 800);
       ctx.lineCap = 'round';
+      ctx.strokeStyle = ctx.fillStyle = `rgb(${ink})`;
       for (const l of lines) {
         const a = project(l.a, l.layer), b = project(l.b, l.layer);
         const depth = (a.depth + b.depth) / 2, active = l.owner === selected && selected >= 0;
         const alpha = a.alpha * (.15 + .85 * depth) * l.weight * (l.owner < 0 ? 1 : active ? 1.6 : .7);
         if (alpha < .003) continue;
         ctx.globalAlpha = Math.min(1, alpha);
-        ctx.strokeStyle = `rgb(${ink})`;
         ctx.lineWidth = Math.max(.35, l.gauge * (active ? 1.25 : .65 + depth * .65));
         ctx.beginPath();
         ctx.moveTo(a.x + 400, a.y + 400);
@@ -167,7 +163,6 @@ function mount(root) {
         const alpha = p.alpha * (.13 + .8 * p.depth) * (s.owner < 0 ? .6 : active ? 1 : .7);
         if (alpha < .003) continue;
         ctx.globalAlpha = Math.min(1, alpha);
-        ctx.fillStyle = `rgb(${ink})`;
         ctx.beginPath();
         ctx.arc(p.x + 400, p.y + 400, Math.max(.35, s.size / 2 * p.k * (active ? 1.3 : 1)), 0, Math.PI * 2);
         ctx.fill();
@@ -228,7 +223,7 @@ function mount(root) {
   $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;orbit.stop();hover=false;controls()},options);
   $('[data-replay]').addEventListener('click',()=>{
     if(reduced)return;select(-1);orbit.reset();paused=false;hover=false;entrance=0;entered=false;revealStarted=true;
-    mechanism=0;
+    mechanism=0;entranceAt=null;
     delete root.dataset.entered;last=0;dirty=true;render();
   },options);
   $('[data-pin]').addEventListener('click',()=>window.dsFound?.('pin'),options);
@@ -249,10 +244,24 @@ function mount(root) {
     document.querySelectorAll('[data-deg]').forEach(e=>e.textContent=deg+(valid?'°':''));
     window.dispatchEvent(new CustomEvent('dial:today',{detail:{name,deg}}));
   }
-  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.44);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;dirty=true;render()}
+  function resize(){
+    width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);
+    root.dataset.dense=String(scale<0.44);
+    $('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;
+    // Rasterize at the displayed size, not an 800px canvas enlarged by DPR then shrunk by CSS.
+    if(canvas&&ctx){
+      const size=Math.max(1,Math.ceil(800*scale*Math.min(window.devicePixelRatio||1,2)));
+      if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;ctx.setTransform(size/800,0,0,size/800,0,0)}
+    }
+    dirty=true;render();
+  }
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
-  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true;},{threshold:[0,.05,.32]});observer.observe(stage);
-  const start=()=>{ready=true;root.dataset.ready='true';dirty=true};
+  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true;},{rootMargin:'160px 0px',threshold:0});observer.observe(stage);
+  const start=()=>{
+    ready=true;root.dataset.ready='true';dirty=true;
+    // Prepare the mobile atlas as soon as the opening screen ends, before the user scrolls to it.
+    if(coarse.matches){finishEntrance();render()}
+  };
   document.addEventListener('ds:preloaded',start,options);
   const pre=document.querySelector('[data-preloader]');
   if(reduced||!pre||pre.classList.contains('is-done')||getComputedStyle(pre).display==='none')start();
@@ -261,19 +270,11 @@ function mount(root) {
   return {
     move,
     frame(now){
-      // Reuse the shared frame: do not rewrite hundreds of star styles while touch scrolling.
-      const sy=window.scrollY;
-      if(coarse.matches&&sy!==pageY)scrollIdleAt=now+120;
-      pageY=sy;
-      if(coarse.matches&&now<scrollIdleAt&&!drag?.active){last=now;return}
-      // Touch screens: paint at ~30fps instead of spending every frame on hundreds of stars.
-      if(coarse.matches&&now-lastPaint<30)return;
-      lastPaint=now;
-      if(!entered&&ready&&!document.hidden){const r=stage.getBoundingClientRect();if(r.top<innerHeight*.55&&r.bottom>0){revealStarted=true;visible=true}}
       if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
+      if(!entered&&!revealStarted)revealStarted=true;
       if(now-clockAt>1000){clock();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
-      if(!entered&&revealStarted){entrance=Math.min(1,entrance+dt/1.6);dirty=true;if(entrance===1)finishEntrance()}
+      if(!entered&&revealStarted){entranceAt??=now;entrance=Math.min(1,(now-entranceAt)/600);dirty=true;if(entrance===1)finishEntrance()}
       const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
       if(spinning)mechanism+=dt*.06;
       const movement=orbit.step(dt,spinning,reduced);
