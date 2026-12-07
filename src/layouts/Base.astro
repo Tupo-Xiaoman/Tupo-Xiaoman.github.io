@@ -110,6 +110,8 @@ const {
 
       // 仪器层状态（每页重新绑定）
       let updateField = () => {};
+      let measureField = () => {};
+      let fieldObserver: IntersectionObserver | null = null;
       let ghostEls: HTMLElement[] = [];
       let hudFrame: HTMLElement | null = null;
       let hudScroll: HTMLElement | null = null;
@@ -178,7 +180,8 @@ const {
         const dv = Math.min(1, Math.abs(sy - lastScroll) / 90);
         vel = vel * 0.82 + dv * 0.18;
         lastScroll = sy;
-        document.documentElement.style.setProperty('--vel', vel.toFixed(3));
+        // 手机上不逐帧改根变量：一次自定义属性写入会让整页重算样式。
+        if (!isTouch) document.documentElement.style.setProperty('--vel', vel.toFixed(3));
 
         tick += 1;
 
@@ -379,7 +382,8 @@ const {
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
         updateWordmark = () => {
-          const active = pointer.moved && mouse.matches && !motion.matches && !document.hidden && title.matches(':hover');
+          if (!mouse.matches) return;
+          const active = pointer.moved && !motion.matches && !document.hidden && title.matches(':hover');
           const words = new Map<HTMLElement, DOMRect>();
           for (const glyph of glyphs) {
             let lift = 0, tilt = 0;
@@ -402,8 +406,24 @@ const {
       // 历盘转角表示浏览位移；不把装饰刻度当成真实天文读数。
       function initField() {
         updateField = () => {};
+        measureField = () => {};
         const field = document.querySelector<HTMLElement>('[data-field]');
         if (!field) return;
+        // Cache the field's document-space box: reading it every frame forces layout
+        // right after the star plate has written a few hundred styles.
+        let fieldTop = 0, fieldHeight = 0;
+        const measure = () => {
+          const r = field.getBoundingClientRect();
+          fieldTop = r.top + window.scrollY;
+          fieldHeight = r.height;
+        };
+        measureField = measure;
+        measure();
+        document.fonts?.ready.then(() => measureField());
+        if (!(window as Window & { __fieldBoxBound?: boolean }).__fieldBoxBound) {
+          (window as Window & { __fieldBoxBound?: boolean }).__fieldBoxBound = true;
+          window.addEventListener('resize', () => measureField(), { passive: true });
+        }
         const rotors = [...field.querySelectorAll<SVGElement>('[data-field-rotor]')];
         const streams = [...field.querySelectorAll<HTMLElement>('[data-field-stream]')];
         const date = field.querySelector<HTMLTimeElement>('[data-field-date]');
@@ -414,23 +434,34 @@ const {
         let speed = .8, scrollAt: number | null = null;
         const preloader = document.querySelector<HTMLElement>('[data-preloader]');
         let paintedAngle: number | null = null;
+        let fieldVisible = true;
+        let nextPaint = 0;
+        fieldObserver?.disconnect();
+        fieldObserver = new IntersectionObserver(
+          ([entry]) => { fieldVisible = entry.isIntersecting; },
+          { rootMargin: '12% 0px' }
+        );
+        fieldObserver.observe(field);
         updateField = () => {
-          if (document.hidden) { previous = 0; scrollAt = null; speed = .8; return; }
+          if (!fieldVisible || document.hidden) { previous = 0; scrollAt = null; speed = .8; return; }
           const now = performance.now();
+          if (isTouch && now < nextPaint) return;
+          nextPaint = now + (isTouch ? 32 : 0);
           if (now >= nextReadout) {
             const day = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
             if (date) { date.dateTime = day; date.textContent = day.replaceAll('-', '.'); }
             if (term) term.textContent = document.querySelector<HTMLElement>('[data-atlas]')?.dataset.liveTerm || '';
             nextReadout = now + 60000;
           }
-          const rect = field.getBoundingClientRect();
-          if (rect.bottom <= 0 || rect.top >= innerHeight || (!motion.matches && preloader && !preloader.classList.contains('is-done') && getComputedStyle(preloader).display !== 'none')) { previous = 0; scrollAt = null; speed = .8; return; }
+          const top = fieldTop - window.scrollY;
+          const bottom = top + fieldHeight;
+          if (bottom <= 0 || top >= innerHeight || (!motion.matches && preloader && !preloader.classList.contains('is-done') && getComputedStyle(preloader).display !== 'none')) { previous = 0; scrollAt = null; speed = .8; return; }
           const dt = Math.min(64, previous ? now - previous : 16);
-          const travel = scrollAt === null ? 0 : Math.abs(rect.top - scrollAt);
+          const travel = scrollAt === null ? 0 : Math.abs(top - scrollAt);
           const targetSpeed = .8 + Math.min(3.2, travel / dt * 2.4);
           speed += (targetSpeed - speed) * (1 - Math.exp(-dt / 240));
           if (motion.matches) { speed = .8; angle = 0; } else angle += speed * dt / 1000;
-          scrollAt = rect.top;
+          scrollAt = top;
           if (!motion.matches) flow += dt / 1000;
           streams.forEach(el => {
             const shift = motion.matches ? 0 : (flow * Number(el.dataset.speed) + Number(el.dataset.offset)) % 720 - 720;
@@ -560,10 +591,11 @@ const {
         if (!list || !peek || !strip || !rows.length) return;
         const motion = matchMedia('(prefers-reduced-motion: reduce)');
         const touch = matchMedia('(hover: none)');
+        if (touch.matches) return;
         let shown = false, current = 0, previousTime = 0;
         updatePracticePeek = () => {
           const bounds = list.getBoundingClientRect();
-          const inside = pointer.moved && !motion.matches && !touch.matches &&
+          const inside = pointer.moved && !motion.matches &&
             pointer.x >= bounds.left && pointer.x <= bounds.right &&
             pointer.y >= bounds.top && pointer.y <= bounds.bottom &&
             document.elementFromPoint(pointer.x, pointer.y)?.closest('[data-prac]') === list;
@@ -814,6 +846,8 @@ const {
       function initFilmProgress() {
         const edges = Array.from(document.querySelectorAll<HTMLElement>('.film-edge'));
         if (!edges.length) return;
+        // 手机上齿孔被 CSS 藏掉，逐帧写根变量反而会让整页重算样式。
+        if (isTouch || window.matchMedia('(max-width: 899px)').matches) return;
         const apply = () => {
           edgeRaf = 0;
           const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -1073,6 +1107,9 @@ const {
         updatePracticePeek = () => {};
         updateWordmark = () => {};
         updateField = () => {};
+        measureField = () => {};
+        fieldObserver?.disconnect();
+        fieldObserver = null;
         booted = false;
         document.documentElement.classList.remove('is-ready');
         ghostEls = [];

@@ -9,7 +9,8 @@ const { compact = false } = Astro.props as { compact?: boolean };
       <div class="sp-runway" aria-hidden="true"></div>
     </div>
     <div class="sp-volume" data-volume aria-hidden="true">
-      <div data-lines></div><div data-stars></div><div data-terms></div>
+      <canvas class="sp-canvas" data-canvas aria-hidden="true"></canvas>
+      <div data-terms></div>
       <div class="sp-center"><span class="mono">CREATIVE ATLAS</span><strong>创作星图</strong><small>循星而行 · 创作留痕</small></div>
     </div>
     <div class="sp-nodes" data-nodes>
@@ -45,6 +46,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .sp-scroll { position:absolute; inset:0; overflow:hidden; z-index:2; touch-action:pan-y pinch-zoom; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .sp-runway { height:100%; pointer-events:none; }
   .sp-volume { position:absolute; left:50%; top:48%; width:800px; height:800px; pointer-events:none; transform:translate(-50%,-50%) scale(.5); }
+  .sp-canvas { position:absolute; inset:0; width:800px; height:800px; display:block; }
   .sp-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
   .sp-center>span { font-size:10px; letter-spacing:.2em; color:var(--gray); }
   .sp-center strong { font-family:var(--font-serif); font-size:36px; letter-spacing:.12em; }
@@ -76,16 +78,12 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .sp-time { display:flex; flex-wrap:wrap; gap:8px; font-size:8px; color:var(--gray); }
   .sp-time b { font-weight:400; color:var(--ink); }
   button:focus-visible,a:focus-visible,.sp-scroll:focus-visible { outline:1px solid var(--ink); outline-offset:3px; }
-  .starplate :global(.sp-line) { position:absolute; left:400px; top:400px; width:1px; height:1px; background:var(--ink); transform-origin:0 50%; }
-  .starplate :global(.sp-dot) { position:absolute; left:400px; top:400px; width:3px; height:3px; margin:-1.5px; border-radius:50%; background:var(--ink); }
   .starplate :global(.sp-term) { position:absolute; left:400px; top:400px; width:30px; margin:-7px -15px; text-align:center; font-family:var(--font-serif); font-size:11px; color:var(--gray); }
   /* 紧凑版（首页首屏）：一屏装得下、不抢页面滚轮、星星太挤时不写字 */
   .starplate.is-compact .sp-stage {
     height: clamp(290px, 27vw, 400px);
     background: radial-gradient(circle at 50% 46%, rgba(10, 10, 9, 0.94) 0%, rgba(10, 10, 9, 0.72) 42%, rgba(10, 10, 9, 0) 74%);
   }
-  .starplate.is-compact .sp-line { filter: brightness(1.55); }
-  .starplate.is-compact .sp-dot { filter: brightness(1.4); }
   .starplate.is-compact .sp-index { display: none; }
   .starplate.is-compact .sp-center { display: none; }
   .starplate.is-compact .sp-caption { min-height: 0; padding: 8px 0 10px; border-bottom: 0; }

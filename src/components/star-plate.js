@@ -26,6 +26,14 @@ function mount(root) {
   const $ = s => root.querySelector(s);
   const works = JSON.parse(root.dataset.works || '[]');
   const stage = $('[data-stage]'), scroll = $('[data-scroll]');
+  const canvas = $('[data-canvas]'), ctx = canvas?.getContext('2d');
+  if (canvas && ctx) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = 800 * dpr;
+    canvas.height = 800 * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const ink = root.classList.contains('is-compact') ? '255,255,255' : '236,233,227';
   const nodes = [...root.querySelectorAll('[data-star]')], indexes = [...root.querySelectorAll('[data-index]')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(any-pointer: coarse)');
@@ -38,7 +46,7 @@ function mount(root) {
   let mechanism=0;
   let ringPhases=[[1,0],[1,0],[1,0]];
   let drag=null, suppressClick=false;
-  let pageY=window.scrollY, scrollIdleAt=0;
+  let pageY=window.scrollY, scrollIdleAt=0, lastPaint=0;
   const sensitivity=()=>Math.PI*2/Math.max(width,280);
   function release(e){
     if(!drag||e.pointerId!==drag.id)return;
@@ -88,10 +96,9 @@ function mount(root) {
     const e = document.createElement('div'); e.className = cls; $(parent).append(e); return e;
   };
   const line = (a,b,weight,owner=-1,layer=0,gauge=1) => {
-    const e=element('sp-line','[data-lines]');e.dataset.ring=String(layer);
-    lines.push({a,b,weight,owner,layer,gauge,e});
+    lines.push({a,b,weight,owner,layer,gauge});
   };
-  const point = (p,size,owner=-1) => stars.push({p,size,owner,e:element('sp-dot','[data-stars]')});
+  const point = (p,size,owner=-1) => stars.push({p,size,owner});
   for (const [layer,[r,tilt,turn,weight]] of rings.entries()) {
     const at=(a,radius=r)=>orient([Math.cos(a)*radius,Math.sin(a)*radius,0],tilt,turn);
     for(let i=0;i<72;i++){
@@ -139,15 +146,33 @@ function mount(root) {
   function render() {
     ringPhases=[0,1,-.72].map(rate=>[Math.cos(mechanism*rate),Math.sin(mechanism*rate)]);
     revealLayers.forEach(e=>e.style.opacity='1');
-    for(const l of lines) {
-      const a=project(l.a,l.layer),b=project(l.b,l.layer),dx=b.x-a.x,dy=b.y-a.y,depth=(a.depth+b.depth)/2,active=l.owner===selected&&selected>=0;
-      l.e.style.transform=`translate(${a.x}px,${a.y}px) rotate(${Math.atan2(dy,dx)}rad) scale(${Math.hypot(dx,dy)},${l.gauge*(active?1.25:.65+depth*.65)})`;
-      l.e.style.opacity=String(a.alpha*(.15+.85*depth)*l.weight*(l.owner<0?1:active?1.6:.7));
-    }
-    for(const s of stars) {
-      const p=project(s.p,s.owner<0?3:4),active=s.owner===selected&&selected>=0;
-      s.e.style.transform=`translate(${p.x}px,${p.y}px) scale(${s.size/3*p.k*(active?1.3:1)})`;
-      s.e.style.opacity=String(p.alpha*(.13+.8*p.depth)*(s.owner<0?.6:active?1:.7));
+    if (ctx) {
+      ctx.clearRect(0, 0, 800, 800);
+      ctx.lineCap = 'round';
+      for (const l of lines) {
+        const a = project(l.a, l.layer), b = project(l.b, l.layer);
+        const depth = (a.depth + b.depth) / 2, active = l.owner === selected && selected >= 0;
+        const alpha = a.alpha * (.15 + .85 * depth) * l.weight * (l.owner < 0 ? 1 : active ? 1.6 : .7);
+        if (alpha < .003) continue;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.strokeStyle = `rgb(${ink})`;
+        ctx.lineWidth = Math.max(.35, l.gauge * (active ? 1.25 : .65 + depth * .65));
+        ctx.beginPath();
+        ctx.moveTo(a.x + 400, a.y + 400);
+        ctx.lineTo(b.x + 400, b.y + 400);
+        ctx.stroke();
+      }
+      for (const s of stars) {
+        const p = project(s.p, s.owner < 0 ? 3 : 4), active = s.owner === selected && selected >= 0;
+        const alpha = p.alpha * (.13 + .8 * p.depth) * (s.owner < 0 ? .6 : active ? 1 : .7);
+        if (alpha < .003) continue;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.fillStyle = `rgb(${ink})`;
+        ctx.beginPath();
+        ctx.arc(p.x + 400, p.y + 400, Math.max(.35, s.size / 2 * p.k * (active ? 1.3 : 1)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
     for(const l of labels) {
       const p=project(l.p,0);l.e.style.transform=`translate(${p.x}px,${p.y}px) scale(${p.k})`;l.e.style.opacity=String(p.alpha*(.12+.65*p.depth));
@@ -241,6 +266,9 @@ function mount(root) {
       if(coarse.matches&&sy!==pageY)scrollIdleAt=now+120;
       pageY=sy;
       if(coarse.matches&&now<scrollIdleAt&&!drag?.active){last=now;return}
+      // Touch screens: paint at ~30fps instead of spending every frame on hundreds of stars.
+      if(coarse.matches&&now-lastPaint<30)return;
+      lastPaint=now;
       if(!entered&&ready&&!document.hidden){const r=stage.getBoundingClientRect();if(r.top<innerHeight*.55&&r.bottom>0){revealStarted=true;visible=true}}
       if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
       if(now-clockAt>1000){clock();clockAt=now}
