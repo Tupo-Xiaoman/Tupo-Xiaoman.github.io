@@ -28,6 +28,7 @@ function mount(root) {
   const stage = $('[data-stage]'), scroll = $('[data-scroll]');
   const nodes = [...root.querySelectorAll('[data-star]')], indexes = [...root.querySelectorAll('[data-index]')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(any-pointer: coarse)');
   const controller = new AbortController(), options = { signal: controller.signal };
   const orbit=createOrbit();
   let selected = -1, scale = .5, width = 400;
@@ -37,6 +38,7 @@ function mount(root) {
   let mechanism=0;
   let ringPhases=[[1,0],[1,0],[1,0]];
   let drag=null, suppressClick=false;
+  let pageY=window.scrollY, scrollIdleAt=0;
   const sensitivity=()=>Math.PI*2/Math.max(width,280);
   function release(e){
     if(!drag||e.pointerId!==drag.id)return;
@@ -50,12 +52,8 @@ function mount(root) {
   stage.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||drag||e.target.closest('[data-spin],[data-replay]'))return;
     suppressClick=false;
-    if(e.pointerType==='touch'){
-      const r=scroll.getBoundingClientRect(),radius=Math.min(r.width,r.height)/2;
-      if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>radius)return;
-    }
     orbit.stop();
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:performance.now(),active:false};
+    drag={id:e.pointerId,touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:performance.now(),active:false};
   },options);
   window.addEventListener('pointerup',release,options);
   window.addEventListener('pointercancel',release,options);
@@ -68,6 +66,8 @@ function mount(root) {
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now();
     if(!drag.active){
       if(Math.hypot(dx,dy)<7)return;
+      // Leave vertical gestures to native page scrolling before capturing the pointer.
+      if(drag.touch&&Math.abs(dy)>=Math.abs(dx)){release({pointerId:e.pointerId,type:'cancel'});return}
       drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();select(-1,true);paused=false;hover=false;
       root.dataset.dragging='true';root.dataset.coasting='false';
     }
@@ -236,6 +236,11 @@ function mount(root) {
   return {
     move,
     frame(now){
+      // Reuse the shared frame: do not rewrite hundreds of star styles while touch scrolling.
+      const sy=window.scrollY;
+      if(coarse.matches&&sy!==pageY)scrollIdleAt=now+120;
+      pageY=sy;
+      if(coarse.matches&&now<scrollIdleAt&&!drag?.active){last=now;return}
       if(!entered&&ready&&!document.hidden){const r=stage.getBoundingClientRect();if(r.top<innerHeight*.55&&r.bottom>0){revealStarted=true;visible=true}}
       if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
       if(now-clockAt>1000){clock();clockAt=now}
