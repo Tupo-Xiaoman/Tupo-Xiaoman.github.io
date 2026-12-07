@@ -115,3 +115,25 @@ public/
 | `tc` | 点 REC 时间码 | `initTimecode()` |
 
 改名字、改快捷键时，`/secrets` 里的提示文案也要同步改。
+
+---
+
+## 7. Orca 多 Agent 自动交接与发布规则（Codex → DeepSeek）
+
+当你在 **Orca** 中使用 **Codex** 完成本站代码修改并通过本地构建/验证后，**不要停下来等用户手动去喊 DeepSeek**，按以下流程自动交接（除非用户明确说“先别发布”或“只改本地”）：
+
+1. **动态查找同项目的 DeepSeek 会话 ID**（不要写死 UUID）：
+   使用环境变量 `$env:ORCA_CLI_COMMAND`（或 `orca`）执行：
+   ```pwsh
+   orca agent list --json
+   ```
+   筛选 `repo == "portfolio"` 且 `agent == "dsh"` 的 `orcaSessionId`。
+2. **发送交接指令并立即结束本轮（不要 `agent wait` 干等，省 Codex 额度）**：
+   ```pwsh
+   orca agent send "orca_session_id:<DeepSeek会话ID>" "Codex 已完成本地修改并验证：<简要列出修改文件与改动点>。请按 AGENTS.md 第 7 节自动检查 git status/diff、确认无隐私泄露与多余临时文件、核验构建，确认无误后直接 commit 并 push 发布到 GitHub Pages。" --json
+   ```
+   若当前未打开任何 `portfolio` 的 DeepSeek 聊天，则在回复中提醒用户即可。
+3. **DeepSeek 收到交接消息后的自动动作**：
+   - 检查 `git status` 与 `git diff`，确认只包含本次合理改动（严禁误提交隐私信息、真实姓名/学校、未脱敏旧账号素材或临时测试脚本）；
+   - 如尚未构建或有疑问，跑一次 `pnpm run build` 核验无报错；
+   - 确认无误后，只暂存相关文件并 `git commit` + `git push` 发布到 GitHub Pages，完成后向用户简短汇报结果；若发现问题则暂停发布并列出原因。
