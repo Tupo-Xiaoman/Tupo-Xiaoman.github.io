@@ -30,11 +30,10 @@ function mount(root) {
   const ink = root.classList.contains('is-compact') ? '255,255,255' : '236,233,227';
   const nodes = [...root.querySelectorAll('[data-star]')], indexes = [...root.querySelectorAll('[data-index]')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  const coarse = matchMedia('(any-pointer: coarse)');
   const controller = new AbortController(), options = { signal: controller.signal };
   const orbit=createOrbit();
   let selected = -1, scale = .5, width = 400;
-  let paused = false, hover = false, visible = true, ready = false, last = 0, dirty = true;
+  let paused = false, hover = false, visible = false, inView = false, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
   let entrance = 0, entered = false, revealStarted = false, entranceAt = null;
   let mechanism=0;
@@ -85,9 +84,6 @@ function mount(root) {
   const WORK_R = 302;
   const positions = longitudes.map((lon, i) => sphere(lon, latitudes[i], WORK_R));
   const pinPosition = orient([Math.cos(DEG * 60) * 329, Math.sin(DEG * 60) * 329, 0], 66, -18);
-  const element = (cls, parent) => {
-    const e = document.createElement('div'); e.className = cls; $(parent).append(e); return e;
-  };
   const line = (a,b,weight,owner=-1,layer=0,gauge=1) => {
     lines.push({a,b,weight,owner,layer,gauge});
   };
@@ -111,10 +107,25 @@ function mount(root) {
     const a=i*Math.PI/48, r=i%4===0?294:299;
     line(orient([Math.cos(a)*r,Math.sin(a)*r,0],66,-18),orient([Math.cos(a)*306,Math.sin(a)*306,0],66,-18),i%4===0?.8:.34);
   }
-  names.forEach((t,i) => {
-    const a=i*Math.PI/12,e=element('sp-term','[data-terms]'); e.textContent=t;
-    labels.push({p:orient([Math.cos(a)*329,Math.sin(a)*329,0],66,-18),e});
+  names.forEach((_,i) => {
+    const a=i*Math.PI/12;
+    labels.push({p:orient([Math.cos(a)*329,Math.sin(a)*329,0],66,-18)});
   });
+  // Cache the 24 labels once; rotating them as DOM text repaints/layouts in mobile WebViews.
+  const glyphs=document.createElement('canvas');glyphs.width=360;glyphs.height=112;
+  const glyphCtx=glyphs.getContext('2d');
+  function cacheLabels(){
+    if(!glyphCtx)return;
+    const style=getComputedStyle(root);
+    glyphCtx.clearRect(0,0,glyphs.width,glyphs.height);
+    glyphCtx.fillStyle=style.getPropertyValue('--gray').trim()||'#888';
+    glyphCtx.font=`900 22px ${style.getPropertyValue('--font-serif')}`;
+    glyphCtx.textAlign='center';glyphCtx.textBaseline='middle';
+    names.forEach((name,i)=>glyphCtx.fillText(name,(i%6)*60+30,Math.floor(i/6)*28+14));
+    dirty=true;
+  }
+  cacheLabels();
+  document.fonts?.ready.then(()=>{if(!controller.signal.aborted)cacheLabels()});
   for(let i=0;i<70;i++) point(sphere(i*137.508,Math.asin(1-2*(i+.5)/70)/DEG,230+(i%7)*10),i%9===0?2:1);
   const shapes=[[[0,0],[-37,-14],[-65,16],[-40,44],[4,31],[28,52]],[[0,0],[28,-39],[64,-17],[45,24],[75,52],[103,34]],[[0,0],[-32,36],[-8,67],[34,43],[70,57],[84,19]],[[0,0],[-37,-31],[-72,-15],[-89,24],[-54,57],[-15,39]]];
   works.forEach((_,i) => {
@@ -123,24 +134,38 @@ function mount(root) {
   });
 
   function progress(layer){const delay=[0,.16,.3,.05,.4][layer];return Math.max(0,Math.min(1,(entrance-delay)/(1-delay)))}
-  function project(p,layer=4) {
-    if(layer===1||layer===2)p=revolve(p,ringAxes[layer],ringPhases[layer]);
-    const u=entered?1:progress(layer),fold=Math.pow(1-u,3);
-    let [x,y,z]=p;
-    // Once assembled, skip the entrance trigonometry for every line endpoint and star.
-    if(!entered){
-      if(layer<3){
-        [x,y,z]=orient(p,fold*[86,-110,135][layer],fold*[-140,170,-200][layer]);
-        const spread=1+fold*[1.6,.95,.7][layer];x*=spread;y*=spread;z*=spread;
-        y+=fold*[120,-160,100][layer];
-      }else {const spread=1+fold*(layer===3?.9:1.4);x*=spread;y*=spread;z-=fold*380}
-    }
-    let [X,Y,Z]=orbit.apply([x,y,z]);Z=Math.min(660,Z);
+  // Compute five affine transforms per frame instead of repeating trigonometry per endpoint.
+  const projections=Array.from({length:5},()=>new Float64Array(13));
+  function prepareProjection(){
+    projections.forEach((m,layer)=>{
+      const u=entered?1:progress(layer),fold=Math.pow(1-u,3);
+      const transform=p=>{
+        if(layer===1||layer===2)p=revolve(p,ringAxes[layer],ringPhases[layer]);
+        let [x,y,z]=p;
+        if(!entered){
+          if(layer<3){
+            [x,y,z]=orient(p,fold*[86,-110,135][layer],fold*[-140,170,-200][layer]);
+            const spread=1+fold*[1.6,.95,.7][layer];x*=spread;y*=spread;z*=spread;
+            y+=fold*[120,-160,100][layer];
+          }else{const spread=1+fold*(layer===3?.9:1.4);x*=spread;y*=spread;z-=fold*380}
+        }
+        return orbit.apply([x,y,z]);
+      };
+      const o=transform([0,0,0]),a=transform([1,0,0]),b=transform([0,1,0]),c=transform([0,0,1]);
+      for(let i=0;i<3;i++){m[i]=a[i]-o[i];m[i+3]=b[i]-o[i];m[i+6]=c[i]-o[i];m[i+9]=o[i]}
+      m[12]=Math.min(1,u*5);
+    });
+  }
+  function project([x,y,z],layer=4) {
+    const m=projections[layer];
+    const X=m[0]*x+m[3]*y+m[6]*z+m[9],Y=m[1]*x+m[4]*y+m[7]*z+m[10];
+    const Z=Math.min(660,m[2]*x+m[5]*y+m[8]*z+m[11]);
     const k=920/(920-Z);
-    return {x:X*k,y:Y*k,k,alpha:Math.min(1,u*5),depth:Math.max(0,Math.min(1,(Z+330)/660))};
+    return {x:X*k,y:Y*k,k,alpha:m[12],depth:Math.max(0,Math.min(1,(Z+330)/660))};
   }
   function render() {
     ringPhases=[0,1,-.72].map(rate=>[Math.cos(mechanism*rate),Math.sin(mechanism*rate)]);
+    prepareProjection();
     revealLayers.forEach(e=>e.style.opacity='1');
     if (ctx) {
       ctx.clearRect(0, 0, 800, 800);
@@ -167,10 +192,11 @@ function mount(root) {
         ctx.arc(p.x + 400, p.y + 400, Math.max(.35, s.size / 2 * p.k * (active ? 1.3 : 1)), 0, Math.PI * 2);
         ctx.fill();
       }
+      labels.forEach((l,i)=>{
+        const p=project(l.p,0);ctx.globalAlpha=p.alpha*(.12+.65*p.depth);
+        ctx.drawImage(glyphs,(i%6)*60,Math.floor(i/6)*28,60,28,p.x+400-15*p.k,p.y+400-7*p.k,30*p.k,14*p.k);
+      });
       ctx.globalAlpha = 1;
-    }
-    for(const l of labels) {
-      const p=project(l.p,0);l.e.style.transform=`translate(${p.x}px,${p.y}px) scale(${p.k})`;l.e.style.opacity=String(p.alpha*(.12+.65*p.depth));
     }
     nodes.forEach((b,i)=>{
       const p=project(positions[i]),px=p.x*scale;
@@ -256,11 +282,11 @@ function mount(root) {
     dirty=true;render();
   }
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
-  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true;},{rootMargin:'160px 0px',threshold:0});observer.observe(stage);
+  const observer=new IntersectionObserver(([e])=>{
+    visible=e.isIntersecting;inView=e.intersectionRatio>=.35;last=0;dirty=true;
+  },{threshold:[0,.35]});observer.observe(stage);
   const start=()=>{
     ready=true;root.dataset.ready='true';dirty=true;
-    // Prepare the mobile atlas as soon as the opening screen ends, before the user scrolls to it.
-    if(coarse.matches){finishEntrance();render()}
   };
   document.addEventListener('ds:preloaded',start,options);
   const pre=document.querySelector('[data-preloader]');
@@ -271,14 +297,16 @@ function mount(root) {
     move,
     frame(now){
       if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
-      if(!entered&&!revealStarted)revealStarted=true;
+      // Play once where it can actually be seen, including while the finger is scrolling.
+      if(!entered&&!revealStarted){if(!inView){last=0;return}revealStarted=true}
       if(now-clockAt>1000){clock();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
       if(!entered&&revealStarted){entranceAt??=now;entrance=Math.min(1,(now-entranceAt)/600);dirty=true;if(entrance===1)finishEntrance()}
       const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
       if(spinning)mechanism+=dt*.06;
       const movement=orbit.step(dt,spinning,reduced);
-      dirty=dirty||movement.changed;root.dataset.coasting=String(movement.coasting);
+      dirty=dirty||movement.changed;
+      const coasting=String(movement.coasting);if(root.dataset.coasting!==coasting)root.dataset.coasting=coasting;
       if(dirty||spinning)render();
     },
     destroy(){controller.abort();resizeObserver.disconnect();observer.disconnect()}

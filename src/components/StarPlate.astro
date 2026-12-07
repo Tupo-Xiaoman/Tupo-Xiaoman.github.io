@@ -10,7 +10,6 @@ const { compact = false } = Astro.props as { compact?: boolean };
     </div>
     <div class="sp-volume" data-volume aria-hidden="true">
       <canvas class="sp-canvas" data-canvas aria-hidden="true"></canvas>
-      <div data-terms></div>
       <div class="sp-center"><span class="mono">CREATIVE ATLAS</span><strong>创作星图</strong><small>循星而行 · 创作留痕</small></div>
     </div>
     <div class="sp-nodes" data-nodes>
@@ -42,7 +41,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
 
 <style>
   .starplate { width:100%; color:var(--ink); position:relative; }
-  .sp-stage { height:clamp(360px,42vw,610px); position:relative; overflow:hidden; isolation:isolate; }
+  .sp-stage { height:clamp(360px,42vw,610px); position:relative; overflow:hidden; isolation:isolate; contain:layout paint; }
   .sp-scroll { position:absolute; inset:0; overflow:hidden; z-index:2; touch-action:pan-y pinch-zoom; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .sp-runway { height:100%; pointer-events:none; }
   .sp-volume { position:absolute; left:50%; top:48%; width:800px; height:800px; pointer-events:none; transform:translate(-50%,-50%) scale(.5); }
@@ -78,7 +77,6 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .sp-time { display:flex; flex-wrap:wrap; gap:8px; font-size:8px; color:var(--gray); }
   .sp-time b { font-weight:400; color:var(--ink); }
   button:focus-visible,a:focus-visible,.sp-scroll:focus-visible { outline:1px solid var(--ink); outline-offset:3px; }
-  .starplate :global(.sp-term) { position:absolute; left:400px; top:400px; width:30px; margin:-7px -15px; text-align:center; font-family:var(--font-serif); font-size:11px; color:var(--gray); }
   /* 紧凑版（首页首屏）：一屏装得下、不抢页面滚轮、星星太挤时不写字 */
   .starplate.is-compact .sp-stage {
     height: clamp(290px, 27vw, 400px);

@@ -2276,6 +2276,10 @@ html.is-locked {
 .grain {
   opacity: calc(0.05 + var(--vel, 0) * 0.06);
 }
+/* Keep the texture on touch screens without animating a viewport-sized overlay. */
+@media (hover: none) {
+  .grain { animation:none; transform:none; will-change:auto; }
+}
 .film-edge__fill {
   filter: brightness(calc(1 + var(--vel, 0) * 0.9));
 }

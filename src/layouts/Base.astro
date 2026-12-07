@@ -199,7 +199,8 @@ const {
         lenis?.destroy();
         cancelAnimationFrame(lenisRaf);
         lenis = null;
-        if (reduceMotion) return;
+        // Touch browsers (including Android WeChat) keep their native scroll/momentum pipeline.
+        if (reduceMotion || isTouch) return;
         lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
         const loop = (time: number) => {
           lenis?.raf(time);
@@ -309,6 +310,7 @@ const {
          HUD：滚动帧号 / 进度 / 悬停目标
          ------------------------------------------------------------ */
       function updateHud() {
+        if (isTouch) return;
         if (!hudFrame && !hudScroll) return;
         const y = window.scrollY;
         const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -453,6 +455,8 @@ const {
             if (term) term.textContent = document.querySelector<HTMLElement>('[data-atlas]')?.dataset.liveTerm || '';
             nextReadout = now + 60000;
           }
+          // Keep the background calendar visible, but reserve touch-device painting for the atlas.
+          if (isTouch) return;
           const top = fieldTop - window.scrollY;
           const bottom = top + fieldHeight;
           if (bottom <= 0 || top >= innerHeight || (!motion.matches && preloader && !preloader.classList.contains('is-done') && getComputedStyle(preloader).display !== 'none')) { previous = 0; scrollAt = null; speed = .8; return; }
@@ -523,6 +527,7 @@ const {
         cursorEl = document.querySelector<HTMLElement>('.cursor');
         if (!cursorEl || isTouch || reduceMotion) {
           if (cursorEl) cursorEl.style.display = 'none';
+          cursorEl = null;
           return;
         }
         if (!pointer.moved) {
@@ -750,7 +755,7 @@ const {
           const text = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(
             Math.floor(s) % 60
           )}:${pad(frame)}`;
-          nodes.forEach((n) => (n.textContent = text));
+          nodes.forEach((n) => { if (n.textContent !== text) n.textContent = text; });
           tcRaf = requestAnimationFrame(run);
         };
         if (reduceMotion) {
