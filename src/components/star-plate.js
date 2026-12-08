@@ -64,7 +64,9 @@ function mount(root) {
   window.addEventListener('pointerup',release,options);
   window.addEventListener('pointercancel',release,options);
   window.addEventListener('blur',()=>{if(drag)release({pointerId:drag.id,type:'cancel'})},options);
-  stage.addEventListener('lostpointercapture',release,options);
+  // 触屏按下时浏览器会把指针隐式捕获到按下的子元素（.sp-scroll / 节点按钮）上；
+  // 改捕获到 stage 时子元素的 lostpointercapture 会冒泡上来，不能把它当成拖动结束。
+  stage.addEventListener('lostpointercapture',e=>{if(e.target===stage)release(e)},options);
   stage.addEventListener('dragstart',e=>e.preventDefault(),options);
   stage.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}}, {...options,capture:true});
   function move(e){
