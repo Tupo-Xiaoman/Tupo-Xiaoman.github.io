@@ -89,9 +89,12 @@ const {
     <script>
       import Lenis from 'lenis';
       import { initStarPlates, updateStarPlates, destroyStarPlates, moveStarPlates } from '../components/star-plate.js';
+      import { flags as probeFlags, stats as probeStats, initProbe, probeFrame } from '../components/probe.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isTouch = window.matchMedia('(hover: none)').matches;
+      // ?touch=1 诊断开关可强制走触屏分支；不带参数时与原判断完全一致。
+      const isTouch = probeFlags.touch || window.matchMedia('(hover: none)').matches;
+      probeStats.isTouch = isTouch;
 
       /* ------------------------------------------------------------
          共享状态：指针位置与「本页」的 DOM 引用。
@@ -140,7 +143,9 @@ const {
       let vel = 0;
 
       function frame() {
-        updateStarPlates(performance.now());
+        const frameNow = performance.now();
+        probeFrame(frameNow);
+        updateStarPlates(frameNow);
         updatePracticePeek();
         updateWordmark();
         updateField();
@@ -202,6 +207,7 @@ const {
         // Touch browsers (including Android WeChat) keep their native scroll/momentum pipeline.
         if (reduceMotion || isTouch) return;
         lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
+        probeStats.lenis = true;
         const loop = (time: number) => {
           lenis?.raf(time);
           lenisRaf = requestAnimationFrame(loop);
@@ -595,8 +601,7 @@ const {
         updatePracticePeek = () => {};
         if (!list || !peek || !strip || !rows.length) return;
         const motion = matchMedia('(prefers-reduced-motion: reduce)');
-        const touch = matchMedia('(hover: none)');
-        if (touch.matches) return;
+        if (isTouch) return;
         let shown = false, current = 0, previousTime = 0;
         updatePracticePeek = () => {
           const bounds = list.getBoundingClientRect();
@@ -790,7 +795,7 @@ const {
          （只在有真实指针的设备上开，触屏不做）
          ------------------------------------------------------------ */
       function initMagnetic() {
-        if (reduceMotion || window.matchMedia('(hover: none)').matches) return;
+        if (reduceMotion || isTouch) return;
         document
           .querySelectorAll<HTMLElement>('[data-magnetic], .btn, .contact-mail')
           .forEach((el) => {
@@ -1069,6 +1074,7 @@ const {
         if (booted) return;
         booted = true;
         initPreloader();
+        initProbe();
         initStarPlates();
         initConsoleNote();
         initRawMode();

@@ -1,4 +1,5 @@
 import { createOrbit } from './star-orbit.js';
+import { flags, stats, entranceTick, dragTick } from './probe.js';
 // The existing Base.astro frame drives every instance; this module owns no rAF.
 const instances = new Map();
 const DEG = Math.PI / 180;
@@ -43,6 +44,7 @@ function mount(root) {
   function release(e){
     if(!drag||e.pointerId!==drag.id)return;
     const moved=drag.active; suppressClick=moved;
+    if(moved&&e.type==='pointercancel')dragTick('cancel',performance.now());
     if(e.type!=='pointerup'||performance.now()-drag.time>100||reduced)orbit.stop();
     if(moved){hover=false;paused=false}
     drag=null;root.dataset.dragging='false';root.dataset.coasting=String(moved&&!reduced&&e.type==='pointerup');
@@ -69,8 +71,8 @@ function mount(root) {
       // Leave vertical gestures to native page scrolling before capturing the pointer.
       if(drag.touch&&Math.abs(dy)>=Math.abs(dx)){release({pointerId:e.pointerId,type:'cancel'});return}
       drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();select(-1,true);paused=false;hover=false;
-      root.dataset.dragging='true';root.dataset.coasting='false';
-    }
+      root.dataset.dragging='true';root.dataset.coasting='false';dragTick('start',now);
+    }else dragTick('move',now);
     orbit.drag((e.clientX-drag.lastX)*sensitivity(),(e.clientY-drag.lastY)*sensitivity(),(now-drag.time)/1000);
     drag.lastX=e.clientX;drag.lastY=e.clientY;drag.time=now;dirty=true;
   }
@@ -198,15 +200,17 @@ function mount(root) {
       });
       ctx.globalAlpha = 1;
     }
-    nodes.forEach((b,i)=>{
+    if(flags.nodes)nodes.forEach((b,i)=>{
       const p=project(positions[i]),px=p.x*scale;
       b.style.transform=`translate(${px}px,${p.y*scale}px) scale(${.72+.32*p.k})`;
       b.style.opacity=String(p.alpha*(i===selected?1:.4+.6*p.depth));
       b.classList.toggle('west',px>width/2-70||(px<0&&px>-width/2+70));
     });
-    const pin=project(pinPosition,0);
-    $('[data-pin]').style.opacity=String(pin.alpha);
-    $('[data-pin]').style.transform=`translate(${pin.x*scale}px,${pin.y*scale}px)`;
+    if(flags.nodes){
+      const pin=project(pinPosition,0);
+      $('[data-pin]').style.opacity=String(pin.alpha);
+      $('[data-pin]').style.transform=`translate(${pin.x*scale}px,${pin.y*scale}px)`;
+    }
     dirty=false;
   }
   function controls() {
@@ -276,8 +280,9 @@ function mount(root) {
     $('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;
     // Rasterize at the displayed size, not an 800px canvas enlarged by DPR then shrunk by CSS.
     if(canvas&&ctx){
-      const size=Math.max(1,Math.ceil(800*scale*Math.min(window.devicePixelRatio||1,2)));
+      const size=Math.max(1,Math.ceil(800*scale*(flags.cdpr1?1:Math.min(window.devicePixelRatio||1,2))));
       if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;ctx.setTransform(size/800,0,0,size/800,0,0)}
+      stats.canvas=`${size}px`;
     }
     dirty=true;render();
   }
@@ -297,12 +302,14 @@ function mount(root) {
     move,
     frame(now){
       if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
+      // 诊断：sp=freeze 只画一帧终态，之后不再重画。
+      if(flags.freeze){if(!entered){finishEntrance();render()}return}
       // Play once where it can actually be seen, including while the finger is scrolling.
       if(!entered&&!revealStarted){if(!inView){last=0;return}revealStarted=true}
       if(now-clockAt>1000){clock();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
-      if(!entered&&revealStarted){entranceAt??=now;entrance=Math.min(1,(now-entranceAt)/600);dirty=true;if(entrance===1)finishEntrance()}
-      const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
+      if(!entered&&revealStarted){entranceAt??=now;entrance=flags.entrDt?Math.min(1,entrance+dt/.6):Math.min(1,(now-entranceAt)/600);dirty=true;entranceTick(now,entrance===1);if(entrance===1)finishEntrance()}
+      const spinning=flags.spin&&entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
       if(spinning)mechanism+=dt*.06;
       const movement=orbit.step(dt,spinning,reduced);
       dirty=dirty||movement.changed;
