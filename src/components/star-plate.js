@@ -1,5 +1,4 @@
 import { createOrbit } from './star-orbit.js';
-import { flags, stats, entranceTick, dragTick } from './probe.js';
 // The existing Base.astro frame drives every instance; this module owns no rAF.
 const instances = new Map();
 const DEG = Math.PI / 180;
@@ -48,7 +47,6 @@ function mount(root) {
   function release(e){
     if(!drag||e.pointerId!==drag.id)return;
     const moved=drag.active; suppressClick=moved;
-    if(moved&&e.type==='pointercancel')dragTick('cancel',performance.now());
     if(e.type!=='pointerup'||performance.now()-drag.time>100||reduced)orbit.stop();
     if(moved){hover=false;paused=false}
     drag=null;root.dataset.dragging='false';root.dataset.coasting=String(moved&&!reduced&&e.type==='pointerup');
@@ -77,16 +75,16 @@ function mount(root) {
       // Leave vertical gestures to native page scrolling before capturing the pointer.
       if(drag.touch&&Math.abs(dy)>=Math.abs(dx)){release({pointerId:e.pointerId,type:'cancel'});return}
       drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();locked=true;select(-1,true);paused=false;hover=false;
-      root.dataset.dragging='true';root.dataset.coasting='false';dragTick('start',now);
-    }else dragTick('move',now);
+      root.dataset.dragging='true';root.dataset.coasting='false';
+    }
     orbit.drag((e.clientX-drag.lastX)*sensitivity(),(e.clientY-drag.lastY)*sensitivity(),(now-drag.time)/1000);
     drag.lastX=e.clientX;drag.lastY=e.clientY;drag.time=now;dirty=true;
   }
   root.dataset.motionMounted = 'true';
   const revealLayers = [$('[data-volume]'),$('[data-nodes]')];
   function finishEntrance(){entrance=1;entered=true;root.dataset.entered='true';dirty=true}
-  function setEntrance(v,now){
-    entrance=v;dirty=true;entranceTick(now,v>=1);
+  function setEntrance(v){
+    entrance=v;dirty=true;
     if(v>=1){if(!entered)finishEntrance()}
     else if(entered){entered=false;delete root.dataset.entered}
   }
@@ -234,17 +232,15 @@ function mount(root) {
       });
       ctx.globalAlpha = 1;
     }
-    if(flags.nodes)nodes.forEach((b,i)=>{
+    nodes.forEach((b,i)=>{
       const p=project(positions[i]),px=p.x*scale;
       b.style.transform=`translate(${px}px,${p.y*scale}px) scale(${.72+.32*p.k})`;
       b.style.opacity=String(p.alpha*(i===selected?1:.4+.6*p.depth));
       b.classList.toggle('west',px>width/2-70||(px<0&&px>-width/2+70));
     });
-    if(flags.nodes){
-      const pin=project(pinPosition,0);
-      $('[data-pin]').style.opacity=String(pin.alpha);
-      $('[data-pin]').style.transform=`translate(${pin.x*scale}px,${pin.y*scale}px)`;
-    }
+    const pin=project(pinPosition,0);
+    $('[data-pin]').style.opacity=String(pin.alpha);
+    $('[data-pin]').style.transform=`translate(${pin.x*scale}px,${pin.y*scale}px)`;
     dirty=false;
   }
   function controls() {
@@ -315,9 +311,8 @@ function mount(root) {
     $('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;
     // Rasterize at the displayed size, not an 800px canvas enlarged by DPR then shrunk by CSS.
     if(canvas&&ctx){
-      const size=Math.max(1,Math.ceil(800*scale*(flags.cdpr1?1:Math.min(window.devicePixelRatio||1,2))));
+      const size=Math.max(1,Math.ceil(800*scale*Math.min(window.devicePixelRatio||1,2)));
       if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;ctx.setTransform(size/800,0,0,size/800,0,0)}
-      stats.canvas=`${size}px`;
     }
     dirty=true;render();
   }
@@ -338,8 +333,6 @@ function mount(root) {
     move,
     frame(now){
       if(document.hidden||!visible||!ready){last=0;orbit.stop();scrollAt=window.scrollY;return}
-      // 诊断：sp=freeze 只画一帧终态，之后不再重画。
-      if(flags.freeze){if(!entered){finishEntrance();render()}return}
       // Play once where it can actually be seen, including while the finger is scrolling.
       if(now-clockAt>1000){clock();measure();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
@@ -348,9 +341,9 @@ function mount(root) {
       if(y!==scrollAt){if(!reduced){mechanism+=(y-scrollAt)*CRANK;dirty=true}scrollAt=y}
       if(!reduced&&!drag){
         const target=locked?1:revealTarget(y);
-        if(target!==entrance){const step=dt*REVEAL_RATE;setEntrance(entrance+Math.max(-step,Math.min(step,target-entrance)),now)}
+        if(target!==entrance){const step=dt*REVEAL_RATE;setEntrance(entrance+Math.max(-step,Math.min(step,target-entrance)))}
       }
-      const spinning=flags.spin&&entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
+      const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
       if(spinning)mechanism+=dt*.06;
       const movement=orbit.step(dt,spinning,reduced);
       dirty=dirty||movement.changed;

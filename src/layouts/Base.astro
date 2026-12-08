@@ -89,16 +89,12 @@ const {
     <script>
       import Lenis from 'lenis';
       import { initStarPlates, updateStarPlates, destroyStarPlates, moveStarPlates } from '../components/star-plate.js';
-      import { flags as probeFlags, stats as probeStats, initProbe, probeFrame } from '../components/probe.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      // ?touch=1 诊断开关可强制走触屏分支；不带参数时与原判断完全一致。
       // 部分安卓 WebView（含微信）不一定报 hover:none，所以再看主指针是否粗糙、UA 是否移动端。
       const isTouch =
-        probeFlags.touch ||
         window.matchMedia('(hover: none), (pointer: coarse)').matches ||
         /Android|iPhone|iPad|MicroMessenger/i.test(navigator.userAgent);
-      probeStats.isTouch = isTouch;
       // CSS 里 (hover: none) 的触屏降级同时挂到这个类上，两边判断一致。
       document.documentElement.classList.toggle('is-touch', isTouch);
 
@@ -149,9 +145,7 @@ const {
       let vel = 0;
 
       function frame() {
-        const frameNow = performance.now();
-        probeFrame(frameNow);
-        updateStarPlates(frameNow);
+        updateStarPlates(performance.now());
         updatePracticePeek();
         updateWordmark();
         updateField();
@@ -213,7 +207,6 @@ const {
         // Touch browsers (including Android WeChat) keep their native scroll/momentum pipeline.
         if (reduceMotion || isTouch) return;
         lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
-        probeStats.lenis = true;
         const loop = (time: number) => {
           lenis?.raf(time);
           lenisRaf = requestAnimationFrame(loop);
@@ -1080,7 +1073,6 @@ const {
         if (booted) return;
         booted = true;
         initPreloader();
-        initProbe();
         initStarPlates();
         initConsoleNote();
         initRawMode();
