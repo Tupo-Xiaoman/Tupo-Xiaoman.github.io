@@ -651,6 +651,9 @@ html.is-ready .line-mask > span {
     display: none;
   }
 }
+html.is-touch .cursor {
+  display: none;
+}
 
 /* ============================================================
    Page heads / shared blocks
@@ -2280,6 +2283,8 @@ html.is-locked {
 @media (hover: none) {
   .grain { animation:none; transform:none; will-change:auto; }
 }
+html.is-touch .grain { animation:none; transform:none; will-change:auto; }
+html.is-touch .prac-peek { display:none; }
 .film-edge__fill {
   filter: brightness(calc(1 + var(--vel, 0) * 0.9));
 }

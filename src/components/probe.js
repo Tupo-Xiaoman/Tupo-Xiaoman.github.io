@@ -1,6 +1,6 @@
 // 诊断开关：只在 URL 带参数时生效，不带参数时所有开关都是默认值、读数面板不出现。
 // 统计挂在 Base.astro 已有的 frame() 里，这里不开 rAF、不加 pointermove。
-const KEYS = ['probe', 'touch', 'sp', 'blend', 'grain', 'spin', 'cdpr', 'nodes', 'entr'];
+const KEYS = ['probe', 'touch', 'sp', 'blend', 'grain', 'spin', 'cdpr', 'nodes'];
 const q = new URLSearchParams(location.search);
 
 export const flags = {
@@ -12,7 +12,6 @@ export const flags = {
   spin: q.get('spin') !== '0',        // 0 = 不自转，只在入场/拖动时重画
   cdpr1: q.get('cdpr') === '1',       // 星图画布按 DPR 1 光栅
   nodes: q.get('nodes') !== '0',      // 0 = 隐藏并停止更新星宿节点
-  entrDt: q.get('entr') === 'dt',     // 入场按限幅帧增量推进，而不是墙钟
 };
 const activeFlags = KEYS.filter((k) => q.has(k)).map((k) => `${k}=${q.get(k) || '1'}`).join(' ');
 

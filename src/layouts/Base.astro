@@ -93,8 +93,14 @@ const {
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // ?touch=1 诊断开关可强制走触屏分支；不带参数时与原判断完全一致。
-      const isTouch = probeFlags.touch || window.matchMedia('(hover: none)').matches;
+      // 部分安卓 WebView（含微信）不一定报 hover:none，所以再看主指针是否粗糙、UA 是否移动端。
+      const isTouch =
+        probeFlags.touch ||
+        window.matchMedia('(hover: none), (pointer: coarse)').matches ||
+        /Android|iPhone|iPad|MicroMessenger/i.test(navigator.userAgent);
       probeStats.isTouch = isTouch;
+      // CSS 里 (hover: none) 的触屏降级同时挂到这个类上，两边判断一致。
+      document.documentElement.classList.toggle('is-touch', isTouch);
 
       /* ------------------------------------------------------------
          共享状态：指针位置与「本页」的 DOM 引用。

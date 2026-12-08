@@ -34,9 +34,13 @@ function mount(root) {
   const controller = new AbortController(), options = { signal: controller.signal };
   const orbit=createOrbit();
   let selected = -1, scale = .5, width = 400;
-  let paused = false, hover = false, visible = false, inView = false, ready = false, last = 0, dirty = true;
+  let paused = false, hover = false, visible = false, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
-  let entrance = 0, entered = false, revealStarted = false, entranceAt = null;
+  // 入场进度跟随页面滚动：星图从视口底部进入时开始拼合，中心到达视口 55% 时拼完；往回滑会拆开。
+  // locked：用户拖动/选中/聚焦过之后保持拼合，直到星图完全离开视口。
+  let entrance = 0, entered = false, locked = false, stageTop = 0, scrollAt = window.scrollY;
+  const REVEAL_RATE = 1 / .7;   // 追赶滚动目标的最快速度：完整拼合不少于 700ms
+  const CRANK = .0009;          // 每滚动 1px，内环机构转动的弧度
   let mechanism=0;
   let ringPhases=[[1,0],[1,0],[1,0]];
   let drag=null, suppressClick=false;
@@ -70,7 +74,7 @@ function mount(root) {
       if(Math.hypot(dx,dy)<7)return;
       // Leave vertical gestures to native page scrolling before capturing the pointer.
       if(drag.touch&&Math.abs(dy)>=Math.abs(dx)){release({pointerId:e.pointerId,type:'cancel'});return}
-      drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();select(-1,true);paused=false;hover=false;
+      drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();locked=true;select(-1,true);paused=false;hover=false;
       root.dataset.dragging='true';root.dataset.coasting='false';dragTick('start',now);
     }else dragTick('move',now);
     orbit.drag((e.clientX-drag.lastX)*sensitivity(),(e.clientY-drag.lastY)*sensitivity(),(now-drag.time)/1000);
@@ -79,7 +83,19 @@ function mount(root) {
   root.dataset.motionMounted = 'true';
   const revealLayers = [$('[data-volume]'),$('[data-nodes]')];
   function finishEntrance(){entrance=1;entered=true;root.dataset.entered='true';dirty=true}
-  root.addEventListener('focusin',finishEntrance,options);
+  function setEntrance(v,now){
+    entrance=v;dirty=true;entranceTick(now,v>=1);
+    if(v>=1){if(!entered)finishEntrance()}
+    else if(entered){entered=false;delete root.dataset.entered}
+  }
+  // 视口里的拼合目标：0 = 星图顶边刚到视口底部，1 = 星图中心到达视口 55% 处。
+  function revealTarget(y){
+    const vh=window.innerHeight,h=stage.clientHeight,top=stageTop-y;
+    const end=vh*.55-h/2;
+    return Math.max(0,Math.min(1,(vh-top)/Math.max(1,vh-end)));
+  }
+  function measure(){stageTop=stage.getBoundingClientRect().top+window.scrollY}
+  root.addEventListener('focusin',()=>{finishEntrance();locked=true},options);
   const lines = [], stars = [], labels = [];
   const longitudes = works.map((_, i) => -58 + i * 360 / Math.max(1, works.length));
   const latitudes = works.map((_, i) => [-23,24,-12,18][i % 4]);
@@ -135,6 +151,8 @@ function mount(root) {
     pts.forEach((p,j)=>{point(p,j?2.5:4,i);if(j)line(pts[j-1],p,.85,i,4)});
   });
 
+  const lineBuckets = new Map(), dotBuckets = new Map();
+  const bucket = (map, key) => { let b = map.get(key); if (!b) map.set(key, b = []); return b; };
   function progress(layer){const delay=[0,.16,.3,.05,.4][layer];return Math.max(0,Math.min(1,(entrance-delay)/(1-delay)))}
   // Compute five affine transforms per frame instead of repeating trigonometry per endpoint.
   const projections=Array.from({length:5},()=>new Float64Array(13));
@@ -173,25 +191,39 @@ function mount(root) {
       ctx.clearRect(0, 0, 800, 800);
       ctx.lineCap = 'round';
       ctx.strokeStyle = ctx.fillStyle = `rgb(${ink})`;
+      // 按（透明度, 线宽）分桶，每桶只描一次：几百次 stroke 合成几十次，减少移动端 GPU 的绘制调用。
+      // 同色叠加与顺序无关，所以分桶后的画面与逐条描边一致（只差桶内交叉处不再二次叠亮）。
+      for (const b of lineBuckets.values()) b.length = 0;
+      for (const b of dotBuckets.values()) b.length = 0;
       for (const l of lines) {
         const a = project(l.a, l.layer), b = project(l.b, l.layer);
         const depth = (a.depth + b.depth) / 2, active = l.owner === selected && selected >= 0;
         const alpha = a.alpha * (.15 + .85 * depth) * l.weight * (l.owner < 0 ? 1 : active ? 1.6 : .7);
         if (alpha < .003) continue;
-        ctx.globalAlpha = Math.min(1, alpha);
-        ctx.lineWidth = Math.max(.35, l.gauge * (active ? 1.25 : .65 + depth * .65));
+        const ai = Math.max(1, Math.round(Math.min(1, alpha) * 32));
+        const wi = Math.round(Math.max(.35, l.gauge * (active ? 1.25 : .65 + depth * .65)) * 10);
+        bucket(lineBuckets, ai * 64 + wi).push(a.x + 400, a.y + 400, b.x + 400, b.y + 400);
+      }
+      for (const [key, seg] of lineBuckets) {
+        if (!seg.length) continue;
+        ctx.globalAlpha = (key >> 6) / 32;
+        ctx.lineWidth = (key & 63) / 10;
         ctx.beginPath();
-        ctx.moveTo(a.x + 400, a.y + 400);
-        ctx.lineTo(b.x + 400, b.y + 400);
+        for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(seg[i], seg[i + 1]); ctx.lineTo(seg[i + 2], seg[i + 3]); }
         ctx.stroke();
       }
       for (const s of stars) {
         const p = project(s.p, s.owner < 0 ? 3 : 4), active = s.owner === selected && selected >= 0;
         const alpha = p.alpha * (.13 + .8 * p.depth) * (s.owner < 0 ? .6 : active ? 1 : .7);
         if (alpha < .003) continue;
-        ctx.globalAlpha = Math.min(1, alpha);
+        const r = Math.max(.35, s.size / 2 * p.k * (active ? 1.3 : 1));
+        bucket(dotBuckets, Math.max(1, Math.round(Math.min(1, alpha) * 32))).push(p.x + 400, p.y + 400, r);
+      }
+      for (const [ai, dots] of dotBuckets) {
+        if (!dots.length) continue;
+        ctx.globalAlpha = ai / 32;
         ctx.beginPath();
-        ctx.arc(p.x + 400, p.y + 400, Math.max(.35, s.size / 2 * p.k * (active ? 1.3 : 1)), 0, Math.PI * 2);
+        for (let i = 0; i < dots.length; i += 3) { ctx.moveTo(dots[i] + dots[i + 2], dots[i + 1]); ctx.arc(dots[i], dots[i + 1], dots[i + 2], 0, Math.PI * 2); }
         ctx.fill();
       }
       labels.forEach((l,i)=>{
@@ -221,6 +253,7 @@ function mount(root) {
   function select(i,instant=false) {
     orbit.stop();root.dataset.coasting="false";
     i=Math.max(-1,Math.min(works.length-1,i));
+    if(i>=0)locked=true;
     if(i!==selected) {
       selected=i;root.dataset.selected=String(i);
       nodes.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
@@ -252,8 +285,8 @@ function mount(root) {
   $('[data-home]').addEventListener('click',e=>{paused=false;hover=false;select(-1,e.detail===0);controls()},options);
   $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;orbit.stop();hover=false;controls()},options);
   $('[data-replay]').addEventListener('click',()=>{
-    if(reduced)return;select(-1);orbit.reset();paused=false;hover=false;entrance=0;entered=false;revealStarted=true;
-    mechanism=0;entranceAt=null;
+    if(reduced)return;select(-1);orbit.reset();paused=false;hover=false;entrance=0;entered=false;locked=false;
+    mechanism=0;
     delete root.dataset.entered;last=0;dirty=true;render();
   },options);
   $('[data-pin]').addEventListener('click',()=>window.dsFound?.('pin'),options);
@@ -275,7 +308,7 @@ function mount(root) {
     window.dispatchEvent(new CustomEvent('dial:today',{detail:{name,deg}}));
   }
   function resize(){
-    width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);
+    measure();width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);
     root.dataset.dense=String(scale<0.44);
     $('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;
     // Rasterize at the displayed size, not an 800px canvas enlarged by DPR then shrunk by CSS.
@@ -288,8 +321,9 @@ function mount(root) {
   }
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
   const observer=new IntersectionObserver(([e])=>{
-    visible=e.isIntersecting;inView=e.intersectionRatio>=.35;last=0;dirty=true;
-  },{threshold:[0,.35]});observer.observe(stage);
+    visible=e.isIntersecting;last=0;dirty=true;
+    if(!visible)locked=false;else measure();
+  },{threshold:0});observer.observe(stage);
   const start=()=>{
     ready=true;root.dataset.ready='true';dirty=true;
   };
@@ -301,14 +335,19 @@ function mount(root) {
   return {
     move,
     frame(now){
-      if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
+      if(document.hidden||!visible||!ready){last=0;orbit.stop();scrollAt=window.scrollY;return}
       // 诊断：sp=freeze 只画一帧终态，之后不再重画。
       if(flags.freeze){if(!entered){finishEntrance();render()}return}
       // Play once where it can actually be seen, including while the finger is scrolling.
-      if(!entered&&!revealStarted){if(!inView){last=0;return}revealStarted=true}
-      if(now-clockAt>1000){clock();clockAt=now}
+      if(now-clockAt>1000){clock();measure();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
-      if(!entered&&revealStarted){entranceAt??=now;entrance=flags.entrDt?Math.min(1,entrance+dt/.6):Math.min(1,(now-entranceAt)/600);dirty=true;entranceTick(now,entrance===1);if(entrance===1)finishEntrance()}
+      const y=window.scrollY;
+      // 页面滚动像摇柄：往下滑内环正转，往上滑倒转。
+      if(y!==scrollAt){if(!reduced){mechanism+=(y-scrollAt)*CRANK;dirty=true}scrollAt=y}
+      if(!reduced&&!drag){
+        const target=locked?1:revealTarget(y);
+        if(target!==entrance){const step=dt*REVEAL_RATE;setEntrance(entrance+Math.max(-step,Math.min(step,target-entrance)),now)}
+      }
       const spinning=flags.spin&&entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
       if(spinning)mechanism+=dt*.06;
       const movement=orbit.step(dt,spinning,reduced);

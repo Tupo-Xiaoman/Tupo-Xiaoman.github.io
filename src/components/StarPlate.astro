@@ -88,8 +88,9 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .starplate.is-compact .sp-scroll { pointer-events:none; }
   .sp-stage { touch-action:pan-y pinch-zoom; user-select:none; cursor:grab; }
   .starplate[data-dragging=true] .sp-stage,.starplate[data-dragging=true] .sp-node { cursor:grabbing; }
-  .starplate[data-motion-mounted]:not([data-entered]) .sp-volume,
-  .starplate[data-motion-mounted]:not([data-entered]) .sp-nodes { will-change:opacity; }
+  /* 节点每帧只改 transform/opacity：各自独立成层，只走合成，不再每帧重绘带光晕的舞台。
+     （旧的「入场期间 will-change」在入场结束时会撤层，正好在开始拖动时引起一次重建。） */
+  .sp-node,.sp-pin { will-change:transform,opacity; }
   @media(max-width:999px) { .starplate.is-compact .sp-stage { height:clamp(380px,105vw,650px); } }
   @media(any-pointer:coarse),(max-width:999px) {
     .starplate .sp-scroll,.starplate.is-compact .sp-scroll { pointer-events:auto; }
