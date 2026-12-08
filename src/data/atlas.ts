@@ -25,4 +25,6 @@ export const atlasWorks: AtlasWork[] = [
   { title: '此心光明 · 王阳明', short: '此心光明', date: '2026-11-14', href: '/work/film/', cat: 'AI Film' },
   { title: '竹林古寺', short: '竹林古寺', date: '2026-11-19', href: '/work/game/', cat: 'Game' },
   { title: '再等冬天', short: '再等冬天', date: '2026-11-22', href: '/work/film/', cat: 'AI Film' },
+  { title: 'Assets Gallery · 侧栏素材库', short: '素材库', date: '2026-12-07', href: '/work/tools/', cat: 'Tools' },
+  { title: 'Paper & Ink · 纸墨皮肤', short: '纸墨皮肤', date: '2026-12-08', href: '/work/tools/', cat: 'Tools' },
 ];

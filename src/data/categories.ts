@@ -70,9 +70,18 @@ export const categories: Category[] = [
     status: 'open',
     blurb: '18 张印刷稿，四组，一张张摊开看。',
   },
-  // 特效类先收起：页面临时在 src/_hidden/vfx.astro，数据和单件作品都还在。
   {
     no: '07',
+    slug: 'tools',
+    en: 'Tools',
+    cn: '工具与插件',
+    count: 2,
+    status: 'open',
+    blurb: '给 Orca 做的两样东西：侧栏素材库插件，和一层纸墨皮肤。',
+  },
+  // 特效类先收起：页面临时在 src/_hidden/vfx.astro，数据和单件作品都还在。
+  {
+    no: '08',
     slug: 'vfx',
     en: '3D & VFX',
     cn: '特效',

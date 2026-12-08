@@ -1,0 +1,532 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base
+  title="Tools — Tupo_小满"
+  description="Two things made for Orca in two days: Assets Gallery, a sidebar for project files and AI images, and Paper & Ink, a cream-paper skin."
+>
+  <section class="tl">
+    <header class="tl-head mono">
+      <a href="/work/">← WORK</a>
+      <span>07 / 07 · TOOLS · 工具与插件</span>
+      <span>2 PIECES</span>
+    </header>
+
+    <div class="tl-intro">
+      <p class="mono tl-kicker">Orca · 2026.12.07 — 12.08</p>
+      <h1 class="tl-title">Toolmaking</h1>
+      <p class="tl-sub">
+        两天，给自己每天用的 Orca 做了两样东西：一个侧栏素材库插件，一层纸墨皮肤。
+        <span class="cn">先做给自己用，用顺了再拿出来。</span>
+      </p>
+    </div>
+
+    <!-- 01 · Assets Gallery -->
+    <article class="tl-piece">
+      <div class="tl-piece__bar mono">
+        <span class="tl-no">01</span>
+        <span>ORCA PLUGIN · 插件</span>
+        <span>2026.12.07 · v1.0.0</span>
+      </div>
+      <h2 class="tl-name">Assets Gallery <span class="cn cn--inline">侧栏素材库</span></h2>
+      <p class="tl-line">项目和 AI 出图，放在同一块侧栏。</p>
+
+      <figure class="tl-plate" data-reveal>
+        <img src="/images/tools/assets-gallery-design.webp" alt="Assets Gallery 设计稿" width="1280" height="720" loading="lazy" decoding="async" />
+        <figcaption class="mono">PLATE 01 · 设计稿 · 卡片里的文件名是示例</figcaption>
+      </figure>
+
+      <div class="tl-split">
+        <div class="tl-shots" data-reveal>
+          <figure>
+            <img src="/images/tools/assets-gallery-grid.webp" alt="Orca 里的 Assets Gallery 侧栏网格" width="301" height="941" loading="lazy" decoding="async" />
+            <figcaption class="mono">实机 · 网格</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/tools/assets-gallery-lightbox.webp" alt="Orca 里的 Assets Gallery 灯箱" width="301" height="941" loading="lazy" decoding="async" />
+            <figcaption class="mono">实机 · 灯箱</figcaption>
+          </figure>
+        </div>
+        <div class="tl-notes">
+          <ol class="tl-points">
+            <li><span class="mono">01</span><p><b>不依赖 sqlite3</b>当时有些插件在 Windows 上要调这条命令，没有就报错或扫出一片空。这里改走 Orca 的工作区接口加 Node 扫盘。</p></li>
+            <li><span class="mono">02</span><p><b>小图直出，大图才缩</b>约 450KB 以下直接读；大图和视频进本地缓存，优先 ffmpeg，没有就退到系统自带能力。</p></li>
+            <li><span class="mono">03</span><p><b>只看和打开</b>三档范围（全部 / 当前项目 / AI 临时产出），灯箱放大、方向键切换、定位文件、复制路径。不联网，不上传。</p></li>
+          </ol>
+          <dl class="tl-facts">
+            <div><dt class="mono">Stack</dt><dd>Orca 插件 API · Node worker · 原生 HTML / CSS / JS</dd></div>
+            <div><dt class="mono">License</dt><dd>MIT · 开源</dd></div>
+            <div><dt class="mono">Source</dt><dd><a class="link-u" href="https://github.com/Tupo-Xiaoman/orca-assets-gallery" target="_blank" rel="noopener" data-cursor="hover">github.com/Tupo-Xiaoman/orca-assets-gallery ↗</a></dd></div>
+          </dl>
+          <a class="mono tl-more" href="/work/orca-assets-gallery/" data-cursor="hover">Case notes · 完整说明 →</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02 · Paper & Ink -->
+    <article class="tl-piece">
+      <div class="tl-piece__bar mono">
+        <span class="tl-no">02</span>
+        <span>ORCA SKIN · 皮肤</span>
+        <span>2026.12.08 · 本机自用</span>
+      </div>
+      <h2 class="tl-name">Paper &amp; Ink <span class="cn cn--inline">纸墨皮肤</span></h2>
+      <p class="tl-line">奶油纸、墨线、硬投影，黄只标「当前」。</p>
+
+      <figure class="tl-plate" data-reveal>
+        <img src="/images/tools/orca-skin-design.webp" alt="Orca 纸墨皮肤设计稿" width="1280" height="720" loading="lazy" decoding="async" />
+        <figcaption class="mono">PLATE 02 · 设计稿 · AI 出图，小字不是真实界面</figcaption>
+      </figure>
+
+      <p class="mono tl-hint">← 拖动中间那条线：左边默认 Orca，右边装上皮肤 →</p>
+      <div class="tl-compare" data-tl-compare>
+        <figure class="tl-compare__side">
+          <img src="/images/tools/orca-skin-before.webp" alt="默认的 Orca 界面" width="1600" height="902" loading="lazy" decoding="async" />
+          <figcaption class="mono">BEFORE · 默认</figcaption>
+        </figure>
+        <figure class="tl-compare__side tl-compare__side--top">
+          <img src="/images/tools/orca-skin-after.webp" alt="装上纸墨皮肤的 Orca 界面" width="1600" height="902" loading="lazy" decoding="async" />
+          <figcaption class="mono">AFTER · 纸墨</figcaption>
+        </figure>
+        <span class="tl-compare__line" aria-hidden="true"><i></i></span>
+      </div>
+
+      <div class="tl-split tl-split--text">
+        <ol class="tl-points">
+          <li><span class="mono">01</span><p><b>改过两版</b>先把侧栏每一行都画成卡，挤；后来只让整块工作区成卡。对话区先铺纯白，发空发亮；后来改回暖纸色，白只留给小卡片和输入框。</p></li>
+          <li><span class="mono">02</span><p><b>越大的面，线越粗、影越远</b>按钮 2px 线、2px 硬影，按下影子收到 0 并位移；卡片 2.5px 线、4px 硬影，钉在纸上。</p></li>
+          <li><span class="mono">03</span><p><b>字节数不能变</b>Electron 按 asar 头记的长度读样式表，末尾追加会被截掉。改成把开头一段注释换成等长的 @import，一键还原。</p></li>
+        </ol>
+        <div class="tl-notes">
+          <ul class="tl-swatches mono" aria-label="配色">
+            <li><i style="background:#171310"></i>墨 #171310</li>
+            <li><i style="background:#f1eee5"></i>纸 #F1EEE5</li>
+            <li><i style="background:#f2c546"></i>黄 #F2C546</li>
+            <li><i style="background:#c7352b"></i>砖红 #C7352B</li>
+          </ul>
+          <dl class="tl-facts">
+            <div><dt class="mono">Form</dt><dd>一份 CSS + 挂载 / 还原两个 PowerShell 脚本</dd></div>
+            <div><dt class="mono">Status</dt><dd>本机自用，没有发布主题包</dd></div>
+          </dl>
+          <a class="mono tl-more" href="/work/orca-skin/" data-cursor="hover">Case notes · 完整说明 →</a>
+        </div>
+      </div>
+    </article>
+
+    <footer class="tl-foot mono">
+      <span>ORCA · 两天 · 先给自己用</span>
+      <a href="/work/">ALL CATEGORIES →</a>
+    </footer>
+  </section>
+
+  <script>
+    // 前后对比线：监听都挂在本页元素上，换页随 DOM 一起释放
+    function initToolCompare() {
+      const wrap = document.querySelector<HTMLElement>('[data-tl-compare]');
+      if (!wrap || wrap.dataset.bound) return;
+      wrap.dataset.bound = '1';
+      let dragging = false;
+      const set = (clientX: number) => {
+        const r = wrap.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+        wrap.style.setProperty('--x', `${(x * 100).toFixed(2)}%`);
+      };
+      wrap.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        wrap.classList.add('is-drag');
+        set(e.clientX);
+        try {
+          wrap.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+      });
+      wrap.addEventListener('pointermove', (e) => {
+        if (dragging) set(e.clientX);
+      });
+      const end = () => {
+        dragging = false;
+        wrap.classList.remove('is-drag');
+      };
+      wrap.addEventListener('pointerup', end);
+      wrap.addEventListener('pointercancel', end);
+      wrap.addEventListener('lostpointercapture', (e) => {
+        if (e.target === wrap) end();
+      });
+    }
+    document.addEventListener('astro:page-load', initToolCompare);
+    initToolCompare();
+  </script>
+</Base>
+
+<style>
+  .tl {
+    padding: 0 var(--pad) clamp(48px, 7vw, 96px);
+  }
+  .tl-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 84px 0 22px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+    border-bottom: 1px solid var(--line);
+  }
+  .tl-head a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tl-head a:hover {
+    color: var(--accent);
+  }
+  .tl-head > span:last-child {
+    margin-right: 104px;
+  }
+
+  .tl-intro {
+    padding: clamp(32px, 4.6vw, 64px) 0 clamp(26px, 3.4vw, 48px);
+  }
+  .tl-kicker {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .tl-title {
+    font-family: var(--font-black);
+    font-weight: 400;
+    font-size: clamp(52px, 9vw, 148px);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    margin: 0 0 18px;
+  }
+  .tl-sub {
+    max-width: 46ch;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--ink-2);
+  }
+  .tl-sub .cn {
+    display: block;
+    color: var(--gray);
+    font-size: 13px;
+  }
+
+  .tl-piece {
+    padding-top: clamp(40px, 5.5vw, 84px);
+  }
+  .tl-piece__bar {
+    display: flex;
+    gap: 18px;
+    align-items: baseline;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+  }
+  .tl-piece__bar span:last-child {
+    margin-left: auto;
+  }
+  .tl-no {
+    color: var(--accent);
+  }
+  .tl-name {
+    margin: clamp(20px, 2.6vw, 34px) 0 8px;
+    font-family: var(--font-black);
+    font-weight: 400;
+    font-size: clamp(36px, 5.6vw, 84px);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+  }
+  .tl-name .cn {
+    font-family: var(--font-sans, inherit);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--gray);
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  .tl-line {
+    margin: 0 0 clamp(22px, 3vw, 36px);
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(17px, 1.6vw, 22px);
+    color: var(--ink-2);
+  }
+
+  .tl-plate {
+    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--bg-deep);
+  }
+  .tl-plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .tl-plate figcaption,
+  .tl-shots figcaption {
+    padding: 10px 12px;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--gray);
+    border-top: 1px solid var(--line);
+  }
+
+  .tl-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(24px, 4vw, 64px);
+    margin-top: clamp(24px, 3.4vw, 48px);
+    align-items: start;
+  }
+  .tl-split--text {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+  .tl-shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .tl-shots figure {
+    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--bg-deep);
+  }
+  .tl-shots img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 301 / 941;
+    object-fit: cover;
+    object-position: top;
+    max-height: 640px;
+  }
+
+  .tl-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tl-points li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .tl-points li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .tl-points .mono {
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    padding-top: 4px;
+  }
+  .tl-points p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--ink-2);
+  }
+  .tl-points b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .tl-facts {
+    margin: 22px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .tl-facts div {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tl-facts dt {
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+    padding-top: 3px;
+  }
+  .tl-facts dd {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .tl-more {
+    display: inline-block;
+    margin-top: 18px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tl-more:hover {
+    color: var(--accent);
+  }
+
+  .tl-swatches {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--ink-2);
+  }
+  .tl-swatches li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tl-swatches i {
+    flex: none;
+    width: 26px;
+    height: 18px;
+    border: 1px solid var(--line);
+  }
+
+  .tl-hint {
+    margin: clamp(26px, 3.4vw, 44px) 0 12px;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+  }
+  .tl-compare {
+    --x: 50%;
+    position: relative;
+    aspect-ratio: 1600 / 902;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--bg-deep);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .tl-compare__side {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+  .tl-compare__side img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .tl-compare__side figcaption {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    padding: 8px 12px;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: #ecebe6;
+    background: rgba(8, 8, 7, 0.72);
+  }
+  .tl-compare__side--top {
+    clip-path: inset(0 0 0 var(--x));
+  }
+  .tl-compare__side--top figcaption {
+    left: auto;
+    right: 0;
+  }
+  .tl-compare__line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--x);
+    width: 1px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .tl-compare__line i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: rgba(8, 8, 7, 0.55);
+    transition: transform 0.3s var(--ease);
+  }
+  .tl-compare__line i::before,
+  .tl-compare__line i::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 6px;
+    height: 1px;
+    background: var(--accent);
+  }
+  .tl-compare__line i::before {
+    left: 8px;
+  }
+  .tl-compare__line i::after {
+    right: 8px;
+  }
+  .tl-compare.is-drag .tl-compare__line i {
+    transform: scale(1.15);
+  }
+
+  .tl-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: clamp(48px, 6vw, 84px);
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+  }
+  .tl-foot a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tl-foot a:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 860px) {
+    .tl-split,
+    .tl-split--text {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tl-head > span:last-child {
+      margin-right: 0;
+    }
+    .tl-head > span:nth-child(2) {
+      display: none;
+    }
+    .tl-piece__bar span:nth-child(2) {
+      display: none;
+    }
+    .tl-name .cn {
+      display: block;
+      margin: 10px 0 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tl-compare__line i {
+      transition: none;
+    }
+  }
+</style>
