@@ -11,12 +11,15 @@ interface Props {
   description?: string;
   /** 整屏交互页（如平铺画布）用：不渲染页头/页脚/HUD/胶片边 */
   bare?: boolean;
+  /** 页脚大字用「描边 → 填充」版（home v2 试验用；默认关，其它页面不变） */
+  footerFill?: boolean;
 }
 
 const {
   title = 'Tupo_小满 — 短片 · 游戏 · 特效',
   description = '苏州健雄职业技术学院 · 数字媒体技术。短片、虚幻引擎场景与三维特效。',
   bare = false,
+  footerFill = false,
 } = Astro.props;
 ---
 
@@ -27,7 +30,23 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0c0c0c" />
+    <meta name="theme-color" content="#0c0c0c" data-theme-color />
+    <!-- 正片/负片：在首帧绘制前就套上记住的配色，避免闪一下黑；
+         ClientRouter 换页会换掉 <html> 的属性，所以在 before-swap 时把配色带过去 -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const apply = (doc, t) => {
+          if (t === 'paper') doc.documentElement.dataset.theme = 'paper';
+          else delete doc.documentElement.dataset.theme;
+          doc.querySelector('[data-theme-color]')?.setAttribute('content', t === 'paper' ? '#f3efe7' : '#0c0c0c');
+        };
+        let t = null;
+        try { t = localStorage.getItem('tupo.theme'); } catch {}
+        apply(document, t);
+        document.addEventListener('astro:before-swap', (e) => apply(e.newDocument, root.dataset.theme || 'ink'));
+      })();
+    </script>
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
@@ -84,7 +103,7 @@ const {
       <slot />
     </main>
 
-    {!bare && <Footer />}
+    {!bare && <Footer fill={footerFill} />}
 
     <script>
       import Lenis from 'lenis';
@@ -143,12 +162,21 @@ const {
       // 全站唯一的渲染循环
       let lastScroll = window.scrollY;
       let vel = 0;
+      let velLast = -1;
+      let velEls: HTMLElement[] = [];
 
       function frame() {
         updateStarPlates(performance.now());
         updatePracticePeek();
         updateWordmark();
+        {
+          const now = performance.now();
+          const f = playLast ? Math.min(3, (now - playLast) / 16.667) : 1;
+          playLast = now;
+          updatePlay(f, now);
+        }
         updateField();
+        updateFills();
         if (cursorEl) {
           cx += (pointer.x - cx) * 0.15;
           cy += (pointer.y - cy) * 0.15;
@@ -185,8 +213,11 @@ const {
         const dv = Math.min(1, Math.abs(sy - lastScroll) / 90);
         vel = vel * 0.82 + dv * 0.18;
         lastScroll = sy;
-        // 手机上不逐帧改根变量：一次自定义属性写入会让整页重算样式。
-        if (!isTouch) document.documentElement.style.setProperty('--vel', vel.toFixed(3));
+        // 只写给用到它的颗粒层和齿孔：写在根节点上会让整页逐帧重算样式。手机上不写。
+        if (!isTouch && Math.abs(vel - velLast) > 0.004) {
+          velLast = vel < 0.004 ? 0 : vel;
+          for (const el of velEls) el.style.setProperty('--vel', velLast.toFixed(3));
+        }
 
         tick += 1;
 
@@ -314,6 +345,95 @@ const {
       /* ------------------------------------------------------------
          HUD：滚动帧号 / 进度 / 悬停目标
          ------------------------------------------------------------ */
+      /* ------------------------------------------------------------
+         滚动驱动的填充：[data-fill="scroll"] 一直随滚动走，
+         [data-fill="touch"] 只在触屏上随滚动走（桌面交给 :hover）。
+         进度 0→1：元素顶边到达视口 start 处开始，底边到达视口 end 处结束。
+         写哪个变量由 data-fill-var 决定（默认 --fill）。挂在唯一的 frame() 里，
+         位置按文档坐标缓存，逐帧不读布局。页面上没有这类元素时什么都不做。
+         ------------------------------------------------------------ */
+      type FillItem = { el: HTMLElement; top: number; h: number; start: number; end: number; prop: string; last: number };
+      let fillItems: FillItem[] = [];
+      function measureFills() {
+        for (const f of fillItems) {
+          const r = f.el.getBoundingClientRect();
+          f.top = r.top + window.scrollY;
+          f.h = r.height;
+        }
+      }
+      function initFills() {
+        fillItems = [];
+        document.querySelectorAll<HTMLElement>('[data-fill]').forEach((el) => {
+          if (el.dataset.fill === 'touch' && !isTouch) return;
+          el.classList.add('is-driven');
+          fillItems.push({
+            el,
+            top: 0,
+            h: 0,
+            start: Number(el.dataset.fillStart || 0.88),
+            end: Number(el.dataset.fillEnd || 0.45),
+            prop: el.dataset.fillVar || '--fill',
+            last: -1,
+          });
+        });
+        if (!fillItems.length) return;
+        measureFills();
+        document.fonts?.ready.then(() => measureFills());
+        const w = window as Window & { __fillResizeBound?: boolean };
+        if (!w.__fillResizeBound) {
+          w.__fillResizeBound = true;
+          window.addEventListener('resize', () => measureFills(), { passive: true });
+        }
+      }
+      function updateFills() {
+        if (!fillItems.length) return;
+        // 入场位移、字体换入都会挪位置：每秒左右重量一次，成本只有几个 rect
+        if (tick % 60 === 0) measureFills();
+        const vh = window.innerHeight;
+        const y = window.scrollY;
+        for (const f of fillItems) {
+          const top = f.top - y;
+          const range = vh * (f.start - f.end) + f.h;
+          const p = reduceMotion ? 1 : Math.max(0, Math.min(1, (vh * f.start - top) / Math.max(1, range)));
+          if (Math.abs(p - f.last) < 0.002) continue;
+          f.last = p;
+          f.el.style.setProperty(f.prop, p.toFixed(3));
+        }
+      }
+
+      /* ------------------------------------------------------------
+         正片 / 负片切换：支持 View Transitions 的浏览器用「显影」过渡，
+         其余直接切。委托在 document 上，换页后无需重绑。
+         ------------------------------------------------------------ */
+      function setTheme(next: 'paper' | 'ink') {
+        const root = document.documentElement;
+        const apply = () => {
+          if (next === 'paper') root.dataset.theme = 'paper';
+          else delete root.dataset.theme;
+          try { localStorage.setItem('tupo.theme', next); } catch {}
+          document.querySelector('[data-theme-color]')?.setAttribute('content', next === 'paper' ? '#f3efe7' : '#0c0c0c');
+          document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(next === 'paper')));
+          document.dispatchEvent(new CustomEvent('ds:theme', { detail: next }));
+        };
+        const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+        if (!vt || reduceMotion) { apply(); return; }
+        const cls = next === 'paper' ? 'theme-to-paper' : 'theme-to-ink';
+        root.classList.add(cls);
+        vt.call(document, apply).finished.finally(() => root.classList.remove(cls));
+      }
+      function initThemeToggle() {
+        const paper = document.documentElement.dataset.theme === 'paper';
+        document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(paper)));
+        const w = window as Window & { __themeBound?: boolean };
+        if (w.__themeBound) return;
+        w.__themeBound = true;
+        document.addEventListener('click', (e) => {
+          const btn = (e.target as Element | null)?.closest?.('[data-theme-toggle]');
+          if (!btn) return;
+          setTheme(document.documentElement.dataset.theme === 'paper' ? 'ink' : 'paper');
+        });
+      }
+
       function updateHud() {
         if (isTouch) return;
         if (!hudFrame && !hudScroll) return;
@@ -407,6 +527,300 @@ const {
             const transform = `translateY(${lift.toFixed(2)}px) rotate(${tilt.toFixed(2)}deg)`;
             if (glyph.style.transform !== transform) glyph.style.transform = transform;
           }
+        };
+      }
+
+      /* ------------------------------------------------------------
+         可玩层：只对带开关属性的元素生效（目前只有首页带）。
+         [data-physics] 名字字母可拨弄 · [data-ink-follow] 墨跟手
+         [data-void] 「全」按不满 · [data-misreg] 套色错版 · [data-skew-item] 滚动斜切
+         全部由 frame() 里的 updatePlay() 推进，不另开循环；监听都挂在本页元素上，换页即随 DOM 释放。
+         ------------------------------------------------------------ */
+      let updatePlay = (_f: number, _now: number) => {};
+      let playLast = 0;
+      function initPlay() {
+        updatePlay = () => {};
+        velEls = [...document.querySelectorAll<HTMLElement>('.grain, .film-edge__fill')];
+        velLast = -1;
+        if (reduceMotion) return;
+        const parts: ((f: number, now: number) => void)[] = [];
+        const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+        // 1) 名字字母：按住拖开，松手弹回；轻点一下会被拨得跳一下，邻字跟着晃
+        const word = document.querySelector<HTMLElement>('[data-physics]');
+        if (word) {
+          const glyphs = [...word.querySelectorAll<HTMLElement>('[data-hero-glyph]')];
+          const st = glyphs.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0, idle: true }));
+          const FALL = [1, 0.42, 0.16, 0.05];
+          // 只牵动同一个词里的邻字（手机上两个词分两行，跨行牵扯会很怪）
+          const link = (i: number, j: number) =>
+            glyphs[i].parentElement === glyphs[j].parentElement ? FALL[Math.abs(i - j)] ?? 0 : 0;
+          let held = -1, gx = 0, gy = 0, sx = 0, sy = 0, moved = false;
+          const kick = (i: number, power: number) => {
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            for (let j = 0; j < st.length; j++) {
+              const k = link(j, i);
+              if (!k) continue;
+              st[j].vy -= power * k;
+              st[j].vr += dir * power * 1.3 * k;
+              st[j].idle = false;
+            }
+          };
+          const release = () => {
+            if (held < 0) return;
+            if (!moved) kick(held, 9);
+            glyphs[held].classList.remove('is-held');
+            held = -1;
+            word.classList.remove('is-grabbing');
+          };
+          word.addEventListener('pointerdown', (e) => {
+            const g = (e.target as HTMLElement).closest<HTMLElement>('[data-hero-glyph]');
+            if (!g || e.button > 0) return;
+            held = glyphs.indexOf(g);
+            const s = st[held];
+            gx = e.clientX - s.x;
+            gy = e.clientY - s.y;
+            sx = e.clientX;
+            sy = e.clientY;
+            moved = false;
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            try {
+              word.setPointerCapture(e.pointerId);
+            } catch {
+              /* 不支持就算了 */
+            }
+            g.classList.add('is-held');
+            word.classList.add('is-grabbing');
+            if (e.pointerType === 'mouse') e.preventDefault();
+          });
+          word.addEventListener('pointerup', release);
+          word.addEventListener('pointercancel', release);
+          word.addEventListener('lostpointercapture', (e) => {
+            if (e.target === word) release();
+          });
+          parts.push((f) => {
+            const h = held >= 0 ? st[held] : null;
+            if (h) {
+              if (!moved && Math.hypot(pointer.x - sx, pointer.y - sy) > 4) moved = true;
+              // 拉得越远越拉不动：像拽一根橡皮筋
+              let tx = pointer.x - gx;
+              let ty = pointer.y - gy;
+              const d = Math.hypot(tx, ty);
+              const R = 150;
+              if (d > R) {
+                const k = (R + (d - R) * 0.28) / d;
+                tx *= k;
+                ty *= k;
+              }
+              h.vx = (tx - h.x) / f;
+              h.vy = (ty - h.y) / f;
+              h.x = tx;
+              h.y = ty;
+              h.idle = false;
+              for (let i = 0; i < st.length; i++) if (link(i, held)) st[i].idle = false;
+            }
+            const damp = Math.pow(0.84, f);
+            const rdamp = Math.pow(0.8, f);
+            for (let i = 0; i < st.length; i++) {
+              const s = st[i];
+              if (s.idle) continue;
+              if (s !== h) {
+                const k = h ? link(i, held) : 0;
+                const ax = h ? h.x * k : 0;
+                const ay = h ? h.y * k : 0;
+                s.vx = (s.vx + (ax - s.x) * 0.13 * f) * damp;
+                s.vy = (s.vy + (ay - s.y) * 0.13 * f) * damp;
+                s.x += s.vx * f;
+                s.y += s.vy * f;
+              }
+              const rt = s === h ? clamp(s.x * 0.12, -22, 22) : clamp(s.vx * 1.4, -28, 28);
+              s.vr = (s.vr + (rt - s.r) * 0.12 * f) * rdamp;
+              s.r += s.vr * f;
+              if (
+                !h &&
+                Math.abs(s.x) + Math.abs(s.y) < 0.08 &&
+                Math.abs(s.vx) + Math.abs(s.vy) < 0.08 &&
+                Math.abs(s.r) + Math.abs(s.vr) < 0.05
+              ) {
+                s.x = s.y = s.vx = s.vy = s.r = s.vr = 0;
+                s.idle = true;
+              }
+              glyphs[i].style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`;
+              glyphs[i].style.rotate = `${s.r.toFixed(2)}deg`;
+            }
+          });
+        }
+
+        // 2) 墨跟手：标题的墨填到指针所在的位置，移开后像水一样退回去（只在有鼠标时）
+        const inkList = isTouch ? null : document.querySelector<HTMLElement>('[data-ink-follow]');
+        if (inkList) {
+          const items = [...inkList.querySelectorAll<HTMLElement>('a')]
+            .map((a) => ({ a, ft: a.querySelector<HTMLElement>('.ft')!, cur: 0, last: 0, on: false, left: 0, w: 1 }))
+            .filter((it) => it.ft);
+          for (const it of items) {
+            it.ft.classList.add('is-driven');
+            // 只在进入时量一次横向位置：上下滚动不改变它，逐帧不读布局
+            it.a.addEventListener('pointerenter', (e) => {
+              if (e.pointerType !== 'mouse') return;
+              const r = it.ft.getBoundingClientRect();
+              it.left = r.left;
+              it.w = Math.max(1, r.width);
+              it.on = true;
+            });
+            it.a.addEventListener('pointerleave', () => {
+              it.on = false;
+            });
+          }
+          parts.push((f) => {
+            for (const it of items) {
+              if (!it.on && it.last === 0) continue;
+              const target = it.on ? clamp((pointer.x - it.left + 24) / it.w, 0.05, 1) : 0;
+              const rate = target > it.cur ? 0.16 : 0.06;
+              it.cur += (target - it.cur) * (1 - Math.pow(1 - rate, f));
+              if (!it.on && it.cur < 0.002) it.cur = 0;
+              if (it.cur !== 0 && Math.abs(it.cur - it.last) < 0.001) continue;
+              if (it.cur === it.last) continue;
+              it.last = it.cur;
+              it.ft.style.setProperty('--fill', it.cur.toFixed(4));
+            }
+          });
+        }
+
+        // 3) 「全」按不满：按住往里灌墨，灌到九成二就再也灌不进去；松手慢慢退
+        const voidEl = document.querySelector<HTMLElement>('[data-void]');
+        if (voidEl) {
+          let lv = 0;
+          let holding = false;
+          let lastLv = -1;
+          let found = false;
+          const CAP = 0.92;
+          const stop = () => {
+            holding = false;
+            voidEl.classList.remove('is-pouring');
+          };
+          voidEl.addEventListener('pointerdown', (e) => {
+            if (e.button > 0) return;
+            holding = true;
+            voidEl.classList.add('is-pouring');
+            try {
+              voidEl.setPointerCapture(e.pointerId);
+            } catch {
+              /* ignore */
+            }
+            e.preventDefault();
+          });
+          voidEl.addEventListener('pointerup', stop);
+          voidEl.addEventListener('pointercancel', stop);
+          voidEl.addEventListener('lostpointercapture', (e) => {
+            if (e.target === voidEl) stop();
+          });
+          voidEl.addEventListener('contextmenu', (e) => e.preventDefault());
+          let brimWas = false;
+          parts.push((f, now) => {
+            if (!holding && lv === 0 && lastLv === 0) return;
+            lv = holding ? Math.min(CAP, lv + 0.0105 * f) : Math.max(0, lv - 0.0055 * f);
+            const brim = holding && lv >= CAP;
+            if (brim !== brimWas) {
+              brimWas = brim;
+              voidEl.classList.toggle('is-brim', brim);
+            }
+            if (brim && !found) {
+              found = true;
+              markFound('full');
+            }
+            // 到顶以后液面在边上轻轻打颤，就是不肯满
+            const show = brim ? CAP + Math.sin(now / 70) * 0.008 : lv;
+            if (Math.abs(show - lastLv) < 0.0005) return;
+            lastLv = show;
+            voidEl.style.setProperty('--lv', show.toFixed(4));
+          });
+        }
+
+        // 4) 套色错版：一层强调色的「小满」背着指针错开几像素，像两次套印没对准
+        const mis = isTouch ? null : document.querySelector<HTMLElement>('[data-misreg]');
+        if (mis) {
+          let mx = 0;
+          let my = 0;
+          let lx = 9;
+          let ly = 9;
+          let cxDoc = 0;
+          let cyDoc = 0;
+          let hDoc = 0;
+          const measure = () => {
+            const r = mis.getBoundingClientRect();
+            cxDoc = r.left + r.width / 2;
+            cyDoc = r.top + r.height / 2 + window.scrollY;
+            hDoc = r.height;
+          };
+          measure();
+          document.fonts?.ready.then(measure);
+          parts.push((f) => {
+            if (tick % 60 === 0) measure();
+            const cyView = cyDoc - window.scrollY;
+            if (cyView < -hDoc - 40 || cyView > window.innerHeight + hDoc + 40) return;
+            let tx = 0;
+            let ty = 0;
+            if (pointer.moved) {
+              const dx = pointer.x - cxDoc;
+              const dy = pointer.y - cyView;
+              const d = Math.hypot(dx, dy) || 1;
+              const amt = Math.min(1, d / 520) * 7;
+              tx = (-dx / d) * amt;
+              ty = (-dy / d) * amt;
+            }
+            const k = 1 - Math.pow(0.9, f);
+            mx += (tx - mx) * k;
+            my += (ty - my) * k;
+            if (Math.abs(mx - lx) + Math.abs(my - ly) < 0.05) return;
+            lx = mx;
+            ly = my;
+            mis.style.setProperty('--mx', mx.toFixed(2) + 'px');
+            mis.style.setProperty('--my', my.toFixed(2) + 'px');
+          });
+        }
+
+        // 5) 滚动斜切：滚得越快，大标题越往后仰，停下回正（只在有鼠标时，手机不逐帧写样式）
+        const skews = isTouch
+          ? []
+          : [...document.querySelectorAll<HTMLElement>('[data-skew-item]')].map((el) => ({ el, top: 0, h: 0, on: false }));
+        if (skews.length) {
+          let ly = window.scrollY;
+          let sv = 0;
+          let last = 0;
+          const measure = () => {
+            for (const it of skews) {
+              const r = it.el.getBoundingClientRect();
+              it.top = r.top + window.scrollY;
+              it.h = r.height;
+            }
+          };
+          measure();
+          document.fonts?.ready.then(measure);
+          parts.push((f) => {
+            const y = window.scrollY;
+            sv += ((y - ly) / f - sv) * 0.2;
+            ly = y;
+            let k = clamp(sv * 0.09, -7, 7);
+            if (Math.abs(k) < 0.02) k = 0;
+            if (k === last || (k !== 0 && Math.abs(k - last) < 0.02)) return;
+            last = k;
+            if (tick % 60 === 0) measure();
+            const vh = window.innerHeight;
+            const t = k ? `skewX(${(-k).toFixed(2)}deg)` : '';
+            for (const it of skews) {
+              const top = it.top - y;
+              const vis = top < vh && top + it.h > 0;
+              if (!vis && !it.on) continue;
+              it.on = vis && !!k;
+              it.el.style.transform = vis ? t : '';
+            }
+          });
+        }
+
+        if (!parts.length) return;
+        updatePlay = (f, now) => {
+          for (const p of parts) p(f, now);
         };
       }
 
@@ -1007,7 +1421,7 @@ const {
         console.log('%cFILM · GAME · VFX · POSTER', small);
         console.log('%c', 'font-size:0');
         console.log('%c你打开了控制台。这里通常没人来。', small);
-        console.log('%c这站有五样东西不在导航里 —— 想自己找：《 /secrets 》', acc);
+        console.log('%c这站有六样东西不在导航里 —— 想自己找：《 /secrets 》', acc);
         console.log('%c先送你一个：在任意页面连续按下 l、q、z。', acc);
       }
 
@@ -1086,7 +1500,10 @@ const {
         initCategoryKeys();
         initField();
         initWordmark();
+        initPlay();
         initGhosts();
+        initFills();
+        initThemeToggle();
         initMagnetic();
         bootMono();
         initFilmProgress();
@@ -1115,6 +1532,7 @@ const {
         destroyStarPlates();
         updatePracticePeek = () => {};
         updateWordmark = () => {};
+        updatePlay = () => {};
         updateField = () => {};
         measureField = () => {};
         fieldObserver?.disconnect();
@@ -1122,6 +1540,7 @@ const {
         booted = false;
         document.documentElement.classList.remove('is-ready');
         ghostEls = [];
+        fillItems = [];
         setHudTarget('');
       });
     </script>

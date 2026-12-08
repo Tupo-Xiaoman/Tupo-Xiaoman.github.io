@@ -180,6 +180,10 @@ const ai: Tool[] = [
   .tool__logo.is-invert {
     filter: invert(1) brightness(1.15);
   }
+  /* 正片（米白）下这些单色标本来就是深色，不再反白 */
+  :global(html[data-theme="paper"]) .tool__logo.is-invert {
+    filter: none;
+  }
   .tool__mark {
     width: clamp(44px, 3.6vw, 62px);
     aspect-ratio: 1;

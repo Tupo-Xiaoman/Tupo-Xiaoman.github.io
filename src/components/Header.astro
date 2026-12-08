@@ -19,6 +19,10 @@ const path = Astro.url.pathname;
           </a>
         ))
       }
+      <button class="theme-tog" type="button" data-theme-toggle aria-pressed="false" aria-label="切换配色：负片（暗）/ 正片（米白）" data-cursor="hover">
+        <span class="theme-tog__track" aria-hidden="true"><span class="theme-tog__knob"></span></span>
+        <span class="theme-tog__label" aria-hidden="true"><span class="theme-tog__neg">NEG</span><span class="theme-tog__pos">POS</span></span>
+      </button>
     </nav>
   </div>
 </header>

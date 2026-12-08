@@ -2634,3 +2634,145 @@ body:has(.cat-list) .hud__target { transition: none; transform: none; }
   font-variant-numeric: tabular-nums;
 }
 .dial__date::before { content: "· "; }
+
+/* ============================================================
+   描边 → 填充（home v2 起用；没有 .ft 的页面不受影响）
+   空心字被墨从左往右填满，只动 transform。--fill：0 空心 … 1 全满。
+   遮罩向外多留一圈免得字形出血被裁；墨层与遮罩同宽（用 padding 对回原位），
+   两者按同一宽度的百分比反向平移，才不会漏出一条边。
+   ============================================================ */
+.ft {
+  position: relative;
+  display: inline-block;
+  --fill: 0;
+}
+.ft__ghost {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ink-2);
+}
+.ft__mask {
+  position: absolute;
+  inset: -0.2em -0.1em;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateX(calc((var(--fill) - 1) * 100%));
+}
+.ft__ink {
+  position: absolute;
+  inset: 0;
+  padding: 0.2em 0.1em;
+  box-sizing: border-box;
+  color: var(--ink);
+  transform: translateX(calc((1 - var(--fill)) * 100%));
+}
+.ft:not(.is-driven) .ft__mask,
+.ft:not(.is-driven) .ft__ink {
+  transition: transform 0.7s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft { --fill: 1 !important; }
+  .ft__mask, .ft__ink { transition: none !important; }
+}
+/* 页脚大字的「描边 → 填充」版（仅 Base footerFill 时渲染） */
+.footer-cta--fill {
+  font-family: var(--font-black);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  font-size: clamp(46px, 9.4vw, 150px);
+  line-height: 0.98;
+}
+.footer-cta--fill:hover { color: inherit; }
+.footer-cta--fill .ft__ink { transition: color 0.4s var(--ease); }
+.footer-cta--fill:hover .ft__ink { color: var(--accent); }
+
+/* ============================================================
+   正片 / 负片：一键切换米白配色（默认负片 = 原来的暗场，不变）
+   html[data-theme="paper"] 时整站换成米白纸面 + 黑墨，强调色仍是同一支蓝。
+   只覆盖变量和少数写死的墨色；媒体黑底（视频框、灯箱）保持暗色。
+   ============================================================ */
+html[data-theme="paper"] {
+  /* 纸白：比灰米更干净，带一点暖；墨更沉，线更淡 */
+  --bg: #f3efe7;
+  --bg-deep: #ebe6dc;
+  --ink: #191714;
+  --ink-2: #45413a;
+  --gray: #8d877c;
+  --line: rgba(25, 23, 20, 0.11);
+  color-scheme: light;
+}
+html[data-theme="paper"] ::selection { color: #f3efe7; }
+html[data-theme="paper"] .btn--solid:hover { color: #f3efe7; }
+html[data-theme="paper"] .hud__row i { color: #b4ada2; }
+html[data-theme="paper"] .ghost-word { color: rgba(25, 23, 20, 0.05); }
+html[data-theme="paper"] .film-edge {
+  background-image: repeating-linear-gradient(to bottom, rgba(25, 23, 20, 0.16) 0 9px, transparent 9px 30px);
+}
+html[data-theme="paper"] .marks span { border-color: rgba(25, 23, 20, 0.3); }
+html[data-theme="paper"] .hero__fill { color: #191714; }
+/* 纸面上的颗粒用正片叠底：像纸纤维，而不是屏幕噪点 */
+html[data-theme="paper"] .grain { mix-blend-mode: multiply; opacity: 0.07; }
+html[data-theme="paper"] .scrim { background: linear-gradient(to bottom, var(--bg) 58%, rgba(243, 239, 231, 0)); }
+html[data-theme="paper"] .prac-peek { background: #ebe6dc; outline-color: rgba(25, 23, 20, 0.14); }
+html[data-theme="paper"] .ft__ghost { -webkit-text-stroke-color: var(--ink-2); }
+
+/* 切换时的「显影」：新画面从过曝 / 暗房里显出来，只动 opacity + filter */
+html.theme-to-paper::view-transition-old(root),
+html.theme-to-ink::view-transition-old(root) { animation: none; }
+html.theme-to-paper::view-transition-new(root) { animation: ds-develop-paper 0.7s var(--ease) both; }
+html.theme-to-ink::view-transition-new(root) { animation: ds-develop-ink 0.7s var(--ease) both; }
+@keyframes ds-develop-paper {
+  from { opacity: 0; filter: brightness(1.7) saturate(0) blur(4px); }
+  to { opacity: 1; filter: none; }
+}
+@keyframes ds-develop-ink {
+  from { opacity: 0; filter: brightness(0.25) blur(4px); }
+  to { opacity: 1; filter: none; }
+}
+
+/* 页头里的切换开关：NEG 负片 ⇄ POS 正片。页头整体是 difference 混合，白色在两种底上都自动反相 */
+.theme-tog {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: clamp(14px, 2vw, 28px);
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  cursor: pointer;
+}
+.theme-tog__track {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  border: 1px solid currentColor;
+  border-radius: 14px;
+}
+.theme-tog__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 0.45s var(--ease);
+}
+.theme-tog[aria-pressed="true"] .theme-tog__knob { transform: translateX(12px); }
+.theme-tog__label { display: inline-grid; }
+.theme-tog__label > span { grid-area: 1 / 1; transition: opacity 0.35s var(--ease), transform 0.45s var(--ease); }
+.theme-tog__pos { opacity: 0; transform: translateY(4px); }
+.theme-tog[aria-pressed="true"] .theme-tog__neg { opacity: 0; transform: translateY(-4px); }
+.theme-tog[aria-pressed="true"] .theme-tog__pos { opacity: 1; transform: none; }
+.theme-tog:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+@media (max-width: 520px) {
+  .theme-tog__label { display: none; }
+  .theme-tog { margin-left: 12px; }
+  .nav .nav__cn { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-tog__knob, .theme-tog__label > span { transition: none; }
+}

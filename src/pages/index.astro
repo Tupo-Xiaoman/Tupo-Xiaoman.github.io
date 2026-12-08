@@ -7,7 +7,7 @@ import { categories } from '../data/categories';
 const visibleCategories = categories.filter((c) => !c.hidden);
 ---
 
-<Base>
+<Base footerFill>
   <section class="hero--instrument wrap">
     <Field cols={4} />
 
@@ -17,15 +17,11 @@ const visibleCategories = categories.filter((c) => !c.hidden);
           <p class="mono" data-boot>Film · Game · VFX · Poster</p>
         </div>
 
-        <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal>
-          {['Tupo_', 'Xiaoman'].map(word => <span aria-hidden="true">{[...word].map(letter => <span class="hero__glyph" data-hero-glyph>{letter}</span>)}</span>)}
+        <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal data-physics>
+          {['Tupo_', 'Xiaoman'].map(word => <span aria-hidden="true">{[...word].map(letter => <span class:list={['hero__glyph', { 'hero__caret': letter === '_' }]} data-hero-glyph>{letter}</span>)}</span>)}
         </h1>
         <div class="hero__copy">
-          <p class="hero__signature" data-reveal>小满</p>
-
-        <p class="hero__motto" data-reveal style="--d:1">
-          何须多虑盈亏事，终归小满胜完全
-        </p>
+          <p class="hero__signature" data-reveal data-misreg data-text="小满">小满</p>
 
         <p class="hero__lede-s" data-reveal style="--d:1">
           Short films, game levels and VFX — written, built and cut by one person. AI where
@@ -39,7 +35,7 @@ const visibleCategories = categories.filter((c) => !c.hidden);
       </div>
 
       <div class="hero__globe" id="creative-atlas">
-        <StarPlate compact />
+        <StarPlate compact refined />
       </div>
     </div>
 
@@ -83,12 +79,12 @@ const visibleCategories = categories.filter((c) => !c.hidden);
 
   <section class="section wrap prac-sec">
     <div class="section-head">
-      <p class="mono" data-reveal data-tw>Practice <span class="cn cn--inline">在做什么</span></p>
+      <p class="mono" data-reveal data-tw><span class="sec-no">01</span>Practice <span class="cn cn--inline">在做什么</span></p>
       <a class="link-u mono" href="/work/" data-cursor="hover">All categories ({visibleCategories.length})</a>
     </div>
 
     <div class="prac-stage">
-      <ol class="prac" data-prac>
+      <ol class="prac" data-prac data-ink-follow>
         {practice.map((e, i) => (
           <li class="prac__row" data-reveal style={`--d:${i}`}>
             <a
@@ -99,7 +95,11 @@ const visibleCategories = categories.filter((c) => !c.hidden);
               data-peek-label={e.cn}
             >
               <span class="mono prac__no">{e.no}</span>
-              <span class="prac__en">{e.en}</span>
+              <span class="prac__en ft" data-skew-item data-fill="touch" data-fill-start="0.82" data-fill-end="0.55"
+                ><span class="ft__ghost">{e.en}</span><span class="ft__mask" aria-hidden="true"
+                  ><span class="ft__ink">{e.en}</span></span
+                ></span
+              >
               <span class="prac__cn">{e.cn}</span>
               <span class="mono prac__note">{e.note}</span>
               <span class="mono prac__arrow" aria-hidden="true">↗</span>
@@ -120,14 +120,32 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     </div>
   </section>
 
-  <section class="section wrap" style="padding-top: clamp(40px, 5vw, 76px)">
-    <hr class="rule" />
+  <section class="credo wrap" data-fill="scroll" data-fill-var="--p" data-fill-start="0.9" data-fill-end="0.5" aria-label="何须多虑盈亏事，终归小满胜完全">
     <div class="section-head">
-      <p class="mono" data-reveal data-tw>Pipeline <span class="cn cn--inline">一条管线</span></p>
+      <p class="mono" data-reveal><span class="sec-no">02</span>Credo <span class="cn cn--inline">信条</span></p>
+      <span class="mono section-head__aside" data-reveal style="--d:1">Almost full · never complete</span>
+    </div>
+    <p class="credo__line" aria-hidden="true" data-skew-item>
+      {[...'何须多虑盈亏事，'].map((c, i) => <span class="credo__ch" style={`--i:${i}`}>{c}</span>)}
+    </p>
+    <p class="credo__line" aria-hidden="true" data-skew-item>
+      {[...'终归小满胜完'].map((c, i) => (
+        <span class:list={['credo__ch', { 'credo__ch--key': c === '小' || c === '满' }]} style={`--i:${i + 8}`}>{c}</span>
+      ))}<span class="credo__ch credo__ch--void" data-void data-cursor="hover">全<span class="void__mask" aria-hidden="true"><span class="void__ink">全</span></span></span>
+    </p>
+    <div class="credo__foot">
+      <p class="mono credo__tag">Small Fullness <span>· 小满</span></p>
+      <p class="cn credo__note">麦粒将满，未满。最后一个字留空——留一分不满，给下一件作品。</p>
+    </div>
+  </section>
+
+  <section class="section wrap pipe-sec">
+    <div class="section-head">
+      <p class="mono" data-reveal data-tw><span class="sec-no">03</span>Pipeline <span class="cn cn--inline">一条管线</span></p>
       <span class="mono section-head__aside" data-reveal style="--d:1">One person · five stages</span>
     </div>
 
-    <ol class="pipe" data-reveal>
+    <ol class="pipe" data-reveal data-fill="scroll" data-fill-var="--p" data-fill-start="0.85" data-fill-end="0.55">
       <li class="pipe__node">
         <span class="mono pipe__k">01</span>
         <span class="pipe__t">Sketch</span>
@@ -157,7 +175,7 @@ const visibleCategories = categories.filter((c) => !c.hidden);
 
     <div class="pipe__foot" data-reveal style="--d:1">
       <p class="cn pipe__note">
-        这四步之间的交接是我最想省掉的部分。现在还是一个人跑完全程，所以每一环都留着我的痕迹。
+        这五步之间的交接是我最想省掉的部分。现在还是一个人跑完全程，所以每一环都留着我的痕迹。
       </p>
       <a class="btn btn--solid" href="/contact/" data-cursor="hover">Say hello</a>
     </div>
@@ -233,12 +251,12 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     }
     .prac__en {
       flex: none;
-      font-family: var(--font-display);
-      font-size: clamp(28px, 4.2vw, 58px);
+      font-family: var(--font-black);
+      font-size: clamp(30px, 4.6vw, 66px);
       line-height: 1;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.035em;
       color: var(--ink);
-      transition: transform 0.22s var(--ease), color 0.35s var(--ease);
+      transition: translate 0.22s var(--ease), color 0.35s var(--ease);
     }
     .prac__cn {
       flex: none;
@@ -263,10 +281,9 @@ const visibleCategories = categories.filter((c) => !c.hidden);
       transition: color 0.35s var(--ease), transform 0.22s var(--ease);
     }
     @media (hover: hover) {
-      /* 悬停时该行标题退成灰（和参考站一样：让位给浮出的预览卡） */
+      /* 悬停：空心标题被墨从左往右填满，整行轻推 */
       .prac__row a:hover .prac__en {
-        transform: translate(3px, -2px);
-        color: var(--gray);
+        translate: 6px 0;
       }
       .prac__row a:hover .prac__no,
       .prac__row a:hover .prac__arrow {
@@ -319,9 +336,9 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     }
     .pipe__t {
       display: block;
-      font-family: var(--font-display);
-      font-size: clamp(22px, 2.6vw, 40px);
-      letter-spacing: -0.02em;
+      font-family: var(--font-black);
+      font-size: clamp(22px, 2.5vw, 38px);
+      letter-spacing: -0.03em;
       margin-bottom: 8px;
     }
     .pipe__node .cn {
@@ -372,5 +389,81 @@ const visibleCategories = categories.filter((c) => !c.hidden);
         align-items: flex-start;
       }
     }
+
+    /* ---------- v2 ---------- */
+    .sec-no { color:var(--accent); margin-right:14px; }
+    .hero__caret { color:var(--accent); animation:caret 1.1s steps(1) infinite; }
+    @keyframes caret { 50% { opacity:0; } }
+    @media(prefers-reduced-motion:reduce) { .hero__caret { animation:none; } }
+    .prac__en.ft .ft__ghost { -webkit-text-stroke-width:1px; }
+
+    .credo { padding-block:clamp(36px,5vw,80px) clamp(70px,9vw,140px); --n:14; }
+    .credo .section-head { margin-bottom:clamp(36px,5vw,72px); }
+    .credo__line { margin:0; font-family:var(--font-serif); font-weight:900; font-size:clamp(34px,10.2vw,138px); line-height:1.14; letter-spacing:.02em; white-space:nowrap; }
+    .credo__line + .credo__line { padding-left:clamp(0px,9vw,150px); }
+    .credo__ch {
+      display:inline-block;
+      --l: clamp(0, calc(var(--p, 0) * (var(--n) + 1) - var(--i)), 1);
+      opacity: calc(.13 + .87 * var(--l));
+      transform: translateY(calc((1 - var(--l)) * .12em));
+      color:var(--ink);
+    }
+    .credo__ch--key { color:var(--accent); }
+    .credo__ch--void { opacity:1; transform:none; color:transparent; -webkit-text-stroke:1px var(--gray); }
+    .credo__foot { display:flex; justify-content:space-between; align-items:baseline; gap:24px; margin-top:clamp(36px,5vw,72px); padding-top:18px; border-top:1px solid var(--line); }
+    .credo__tag { margin:0; font-size:10px; letter-spacing:.16em; }
+    .credo__tag span { color:var(--gray); }
+    .credo__note { margin:0; max-width:34ch; text-align:right; }
+    @media(prefers-reduced-motion:reduce) { .credo { --p:1 !important; } }
+
+    /* ---------- 可玩层（逻辑在 Base.astro 的 initPlay） ---------- */
+    /* 名字字母可拨弄：translate / rotate 是独立属性，不和悬停浮起的 transform 打架 */
+    .hero__wordmark[data-physics] { user-select:none; -webkit-user-select:none; touch-action:pan-y; cursor:grab; }
+    .hero__wordmark.is-grabbing { cursor:grabbing; }
+    .hero__wordmark[data-physics] .hero__glyph { position:relative; }
+    .hero__wordmark[data-physics] .hero__glyph.is-held { z-index:2; color:var(--accent); }
+
+    /* 套色错版：强调色那一版垫在下面，跟着指针反方向错开 */
+    .hero__signature[data-misreg] { position:relative; isolation:isolate; width:fit-content; }
+    .hero__signature[data-misreg]::before {
+      content:attr(data-text); position:absolute; inset:0; z-index:-1; color:var(--accent);
+      transform:translate(var(--mx, 1.5px), var(--my, 1px)); pointer-events:none;
+    }
+    @media(prefers-reduced-motion:reduce) { .hero__signature[data-misreg]::before { transform:translate(1.5px,1px); } }
+
+    /* 滚动斜切 */
+    [data-skew-item] { transform-origin:0 100%; }
+
+    /* 「全」按不满：墨从下往上灌，最多到九成二 */
+    .credo__ch--void { position:relative; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+    /* 字框上下都有留白：把 0–1 映射到字形本身，灌到 92% 时「人」字头那一截始终空着 */
+    .credo__ch--void { --v: calc(0.08 + var(--lv, 0) * 0.72); }
+    .void__mask { position:absolute; inset:0; overflow:hidden; transform:translateY(calc((1 - var(--v)) * 100%)); pointer-events:none; }
+    .void__ink { position:absolute; inset:0; color:var(--ink); -webkit-text-stroke:0; transform:translateY(calc((var(--v) - 1) * 100%)); }
+    .credo__ch--void::after {
+      content:'92% — 不满'; position:absolute; left:calc(100% + .5em); top:.55em; white-space:nowrap;
+      font:500 10px/1 var(--font-mono); letter-spacing:.14em; color:var(--accent);
+      opacity:0; transform:translateY(4px); transition:opacity .35s var(--ease), transform .35s var(--ease);
+      -webkit-text-stroke:0;
+    }
+    .credo__ch--void.is-brim::after { opacity:1; transform:none; }
+    .credo__ch--void.is-pouring { -webkit-text-stroke-color:var(--ink-2); }
+    @media(max-width:700px) { .credo__ch--void::after { left:auto; right:0; top:auto; bottom:-1.4em; } }
+    @media(max-width:700px) {
+      .credo__line + .credo__line { padding-left:0; }
+      .credo__foot { flex-direction:column; }
+      .credo__note { text-align:left; }
+    }
+
+    .pipe-sec { padding-top:clamp(40px,5vw,76px); }
+    .section-head .cn--inline { white-space:nowrap; }
+    @media(max-width:700px) {
+      .credo .section-head__aside,.pipe-sec .section-head__aside { display:none; }
+    }
+    .pipe { position:relative; }
+    /* 管线随滚动被灌满：一条强调色细线沿五个节点的顶边走过去 */
+    .pipe::before { content:''; position:absolute; left:0; right:0; top:0; height:1px; background:var(--accent); transform-origin:0 50%; transform:scaleX(var(--p, 0)); z-index:1; }
+    @media(max-width:860px) { .pipe::before { display:none; } }
+    @media(prefers-reduced-motion:reduce) { .pipe { --p:1 !important; } }
   </style>
 </Base>

@@ -1,3 +1,7 @@
+---
+const { fill = false } = Astro.props as { fill?: boolean };
+---
+
 <footer class="site-footer">
   <div class="ticker" data-ticker role="button" tabindex="0" aria-label="按一下，让这行字停下">
     <div class="ticker__track">
@@ -27,10 +31,20 @@
   </p>
 
   <div class="wrap">
-    <a class="footer-cta" href="/contact/" data-cursor="hover" data-reveal aria-label="Let’s work together.">
-      <span class="footer-cta__cn">有事找我聊聊</span>
-      <span class="footer-cta__ch">L</span><span class="footer-cta__ch">e</span><span class="footer-cta__ch">t</span><span class="footer-cta__ch">’</span><span class="footer-cta__ch">s</span><span class="footer-cta__sp"> </span><span class="footer-cta__ch">w</span><span class="footer-cta__ch">o</span><span class="footer-cta__ch">r</span><span class="footer-cta__ch">k</span><br /><span class="footer-cta__ch">t</span><span class="footer-cta__ch">o</span><span class="footer-cta__ch">g</span><span class="footer-cta__ch">e</span><span class="footer-cta__ch">t</span><span class="footer-cta__ch">h</span><span class="footer-cta__ch">e</span><span class="footer-cta__ch">r</span><span class="footer-cta__ch">.</span>
-    </a>
+    {fill ? (
+      <a class="footer-cta footer-cta--fill" href="/contact/" data-cursor="hover" aria-label="Let’s work together.">
+        <span class="footer-cta__cn">有事找我聊聊</span>
+        <span class="ft" data-fill="scroll" data-fill-start="0.95" data-fill-end="0.7" aria-hidden="true">
+          <span class="ft__ghost">Let’s work<br />together.</span>
+          <span class="ft__mask"><span class="ft__ink">Let’s work<br />together.</span></span>
+        </span>
+      </a>
+    ) : (
+      <a class="footer-cta" href="/contact/" data-cursor="hover" data-reveal aria-label="Let’s work together.">
+        <span class="footer-cta__cn">有事找我聊聊</span>
+        <span class="footer-cta__ch">L</span><span class="footer-cta__ch">e</span><span class="footer-cta__ch">t</span><span class="footer-cta__ch">’</span><span class="footer-cta__ch">s</span><span class="footer-cta__sp"> </span><span class="footer-cta__ch">w</span><span class="footer-cta__ch">o</span><span class="footer-cta__ch">r</span><span class="footer-cta__ch">k</span><br /><span class="footer-cta__ch">t</span><span class="footer-cta__ch">o</span><span class="footer-cta__ch">g</span><span class="footer-cta__ch">e</span><span class="footer-cta__ch">t</span><span class="footer-cta__ch">h</span><span class="footer-cta__ch">e</span><span class="footer-cta__ch">r</span><span class="footer-cta__ch">.</span>
+      </a>
+    )}
 
     <div class="footer-grid">
       <div>

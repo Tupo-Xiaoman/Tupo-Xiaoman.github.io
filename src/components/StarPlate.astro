@@ -1,10 +1,22 @@
 ---
 import { atlasWorks } from '../data/atlas';
-const { compact = false } = Astro.props as { compact?: boolean };
+const { compact = false, refined = false } = Astro.props as { compact?: boolean; refined?: boolean };
 ---
 
-<section class:list={['starplate', { 'is-compact': compact }]} data-starplate data-atlas data-works={JSON.stringify(atlasWorks)} aria-label="创作星图">
+<section class:list={['starplate', { 'is-compact': compact, 'is-refined': refined }]} data-pace={refined ? 'slow' : undefined} data-starplate data-atlas data-works={JSON.stringify(atlasWorks)} aria-label="创作星图">
   <div class="sp-stage" data-stage>
+    {refined && (
+      <div class="sp-frame" aria-hidden="true">
+        <i class="sp-frame__c sp-frame__c--tl"></i><i class="sp-frame__c sp-frame__c--tr"></i>
+        <i class="sp-frame__c sp-frame__c--bl"></i><i class="sp-frame__c sp-frame__c--br"></i>
+        <i class="sp-frame__ruler"></i>
+        <i class="sp-frame__cross"></i>
+        <span class="sp-frame__deg sp-frame__deg--n">000°</span>
+        <span class="sp-frame__deg sp-frame__deg--e">090°</span>
+        <span class="sp-frame__deg sp-frame__deg--s">180°</span>
+        <span class="sp-frame__deg sp-frame__deg--w">270°</span>
+      </div>
+    )}
     <div class="sp-scroll" data-scroll tabindex="0" role="region" aria-label="鼠标拖动旋转；触屏横向拖动旋转、上下滑动页面；方向键选择作品，Home 回到总览">
       <div class="sp-runway" aria-hidden="true"></div>
     </div>
@@ -40,7 +52,12 @@ const { compact = false } = Astro.props as { compact?: boolean };
 </section>
 
 <style>
-  .starplate { width:100%; color:var(--ink); position:relative; }
+  .starplate { width:100%; color:var(--ink); position:relative; --sp-ink:236,233,227; }
+  .starplate.is-compact { --sp-ink:255,255,255; }
+  :global(html[data-theme="paper"]) .starplate { --sp-ink:25,23,20; }
+  :global(html[data-theme="paper"]) .starplate.is-compact .sp-stage {
+    background: radial-gradient(circle at 50% 46%, rgba(243,239,231,.94) 0%, rgba(243,239,231,.72) 42%, rgba(243,239,231,0) 74%);
+  }
   .sp-stage { height:clamp(360px,42vw,610px); position:relative; overflow:hidden; isolation:isolate; contain:layout paint; }
   .sp-scroll { position:absolute; inset:0; overflow:hidden; z-index:2; touch-action:pan-y pinch-zoom; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .sp-runway { height:100%; pointer-events:none; }
@@ -102,4 +119,51 @@ const { compact = false } = Astro.props as { compact?: boolean };
   @media(max-width:600px) { .sp-stage { height:350px; } .sp-node span { font-size:9px; } .sp-spin { font-size:8px; } .sp-readout>a { font-size:15px; } }
   @media(prefers-reduced-motion:reduce) { .sp-node i::after { transition:none; } }
   .starplate[data-reduced=true] .sp-node i::after { transition:none; }
+
+  /* ---------- refined（home v2）：取景框 + 刻度 + 编号星宿 + 整齐的读数 ---------- */
+  .sp-frame { position:absolute; inset:48px 0 40px; z-index:1; pointer-events:none; color:var(--gray); }
+  .sp-frame__c { position:absolute; width:14px; height:14px; border:0 solid currentColor; opacity:.7; }
+  .sp-frame__c--tl { top:0; left:0; border-width:1px 0 0 1px; }
+  .sp-frame__c--tr { top:0; right:0; border-width:1px 1px 0 0; }
+  .sp-frame__c--bl { bottom:0; left:0; border-width:0 0 1px 1px; }
+  .sp-frame__c--br { bottom:0; right:0; border-width:0 1px 1px 0; }
+  .sp-frame__ruler { position:absolute; top:0; left:28px; right:28px; height:6px; opacity:.55;
+    background:
+      repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10%) 0 0/100% 6px no-repeat,
+      repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 2%) 0 0/100% 3px no-repeat; }
+  .sp-frame__cross { position:absolute; left:50%; top:calc(48% - 48px); width:15px; height:15px; margin:-7px 0 0 -7px; opacity:.45;
+    background: linear-gradient(currentColor,currentColor) 50% 0/1px 100% no-repeat, linear-gradient(currentColor,currentColor) 0 50%/100% 1px no-repeat; }
+  .sp-frame__deg { position:absolute; font:400 8px/1 var(--font-mono); letter-spacing:.14em; opacity:.8; }
+  .sp-frame__deg--n { top:12px; left:50%; transform:translateX(-50%); }
+  .sp-frame__deg--s { bottom:8px; left:50%; transform:translateX(-50%); }
+  .sp-frame__deg--e { right:6px; top:calc(48% - 48px); transform:translateY(-50%); }
+  .sp-frame__deg--w { left:6px; top:calc(48% - 48px); transform:translateY(-50%); }
+
+  .is-refined .sp-spin,.is-refined .sp-replay { font-size:8.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2); }
+  .is-refined .sp-spin::before { content:'‖  '; color:var(--accent); }
+  .is-refined .sp-replay::before { content:'↺  '; color:var(--accent); }
+  .is-refined .sp-hint { letter-spacing:.2em; }
+
+  .is-refined .sp-nodes { counter-reset:star; }
+  .is-refined .sp-node { counter-increment:star; }
+  .is-refined .sp-node span { display:grid; gap:3px; top:7px; font-family:var(--font-serif); font-weight:900; font-size:12px; letter-spacing:.1em; }
+  .is-refined .sp-node span::before { content:counter(star, decimal-leading-zero) ' —'; font:400 7.5px/1 var(--font-mono); letter-spacing:.18em; color:var(--gray); }
+  .is-refined .sp-node i { width:5px; height:5px; box-shadow:0 0 0 3px rgba(var(--sp-ink),.08), 0 0 12px rgba(var(--sp-ink),.5); }
+  .is-refined .sp-node[aria-pressed=true] { color:var(--accent); }
+  .is-refined .sp-node[aria-pressed=true] span::before { color:var(--accent); }
+  .is-refined .sp-pin span, .is-refined .sp-pin { letter-spacing:.14em; }
+
+  .is-refined .sp-caption { border-top:1px solid var(--line); border-bottom:0; padding:14px 0 12px; }
+  .is-refined .sp-readout>span { font-size:8.5px; letter-spacing:.18em; }
+  .is-refined .sp-readout>a { font-size:19px; letter-spacing:.06em; }
+  .is-refined .sp-controls { gap:2px; }
+  .is-refined .sp-controls button { width:34px; height:34px; border:1px solid var(--line); border-radius:50%; margin-left:6px; font-size:12px; transition:border-color .3s var(--ease), color .3s var(--ease); }
+  .is-refined .sp-controls button:hover { border-color:var(--accent); color:var(--accent); }
+  .is-refined .sp-time { display:grid; grid-template-columns:auto auto auto 1fr; align-items:center; gap:14px; padding-top:10px; border-top:1px dashed var(--line); font-size:8px; letter-spacing:.14em; }
+  .is-refined .sp-time :global(.sp-motion) { justify-self:end; padding:4px 10px !important; min-height:0 !important; border:1px solid var(--line) !important; border-radius:20px; letter-spacing:.12em; color:var(--ink-2) !important; }
+  @media(max-width:600px) {
+    .sp-frame { inset:46px 0 44px; }
+    .is-refined .sp-time { grid-template-columns:1fr 1fr; row-gap:8px; }
+    .is-refined .sp-time :global(.sp-motion) { justify-self:start; }
+  }
 </style>

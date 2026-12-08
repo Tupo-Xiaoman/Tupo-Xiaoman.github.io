@@ -27,7 +27,10 @@ function mount(root) {
   const works = JSON.parse(root.dataset.works || '[]');
   const stage = $('[data-stage]'), scroll = $('[data-scroll]');
   const canvas = $('[data-canvas]'), ctx = canvas?.getContext('2d');
-  const ink = root.classList.contains('is-compact') ? '255,255,255' : '236,233,227';
+  // 画布墨色读 CSS 变量 --sp-ink（随正片/负片切换），读不到时回落到原值
+  const fallbackInk = root.classList.contains('is-compact') ? '255,255,255' : '236,233,227';
+  const readInk = () => getComputedStyle(root).getPropertyValue('--sp-ink').trim() || fallbackInk;
+  let ink = readInk();
   const nodes = [...root.querySelectorAll('[data-star]')], indexes = [...root.querySelectorAll('[data-index]')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController(), options = { signal: controller.signal };
@@ -38,7 +41,10 @@ function mount(root) {
   // 入场进度跟随页面滚动：星图从视口底部进入时开始拼合，中心到达视口 55% 时拼完；往回滑会拆开。
   // locked：用户拖动/选中/聚焦过之后保持拼合，直到星图完全离开视口。
   let entrance = 0, entered = false, locked = false, stageTop = 0, scrollAt = window.scrollY;
-  const REVEAL_RATE = 1 / .7;   // 追赶滚动目标的最快速度：完整拼合不少于 700ms
+  // 追赶滚动目标的最快速度：默认完整拼合不少于 700ms；refined（data-pace=slow）放慢到 1.25s
+  const slow = root.dataset.pace === 'slow';
+  const REVEAL_RATE = slow ? 1 / 1.25 : 1 / .7;
+  const REVEAL_END = slow ? .42 : .55;   // 星图中心到达视口这个高度时拼完
   const CRANK = .0009;          // 每滚动 1px，内环机构转动的弧度
   let mechanism=0;
   let ringPhases=[[1,0],[1,0],[1,0]];
@@ -91,7 +97,7 @@ function mount(root) {
   // 视口里的拼合目标：0 = 星图顶边刚到视口底部，1 = 星图中心到达视口 55% 处。
   function revealTarget(y){
     const vh=window.innerHeight,h=stage.clientHeight,top=stageTop-y;
-    const end=vh*.55-h/2;
+    const end=vh*REVEAL_END-h/2;
     return Math.max(0,Math.min(1,(vh-top)/Math.max(1,vh-end)));
   }
   function measure(){stageTop=stage.getBoundingClientRect().top+window.scrollY}
@@ -144,6 +150,8 @@ function mount(root) {
   }
   cacheLabels();
   document.fonts?.ready.then(()=>{if(!controller.signal.aborted)cacheLabels()});
+  // 正片/负片切换后换墨色、重画字形缓存
+  document.addEventListener('ds:theme',()=>{ink=readInk();cacheLabels();dirty=true;render()},options);
   for(let i=0;i<70;i++) point(sphere(i*137.508,Math.asin(1-2*(i+.5)/70)/DEG,230+(i%7)*10),i%9===0?2:1);
   const shapes=[[[0,0],[-37,-14],[-65,16],[-40,44],[4,31],[28,52]],[[0,0],[28,-39],[64,-17],[45,24],[75,52],[103,34]],[[0,0],[-32,36],[-8,67],[34,43],[70,57],[84,19]],[[0,0],[-37,-31],[-72,-15],[-89,24],[-54,57],[-15,39]]];
   works.forEach((_,i) => {

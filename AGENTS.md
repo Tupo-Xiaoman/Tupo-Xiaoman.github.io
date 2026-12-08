@@ -42,15 +42,15 @@ src/
     index.astro             首页：hero（TUPO_ + 小满 + 签名句）+ PRACTICE 列表 + PIPELINE
     about.astro             自我介绍 + 工具图标墙（public/logos/*.svg）
     contact.astro
-    secrets.astro           彩蛋目录（5 个隐藏交互的清单，只给提示不给答案）
+    secrets.astro           彩蛋目录（6 个隐藏交互的清单，只给提示不给答案）
     work/index.astro        七个大类的目录
-    work/{tiktok,film,game,vfx,ui,identity,poster}.astro   每类一套独立陈列
+    work/{tiktok,film,game,vfx,ui,identity,poster,tools}.astro   每类一套独立陈列
     work/tiktok/gallery.astro   全屏画布页（滚轮上下平移、移动视差、按住缩小拖拽）
   data/
     categories.ts           大类目录（slug / 中英名 / 件数 / open|soon）
     practice.ts             首页五个方向（含悬停预览图 img）
     tiktok.json             47 条抖音作品
-  content/works/*.md        6 件单件作品（详情页 /work/<slug>/）
+  content/works/*.md        8 件单件作品（详情页 /work/<slug>/）
   styles/global.css         全站样式（≈2600 行，分层写在末尾注释里）
 public/
   images/...                webp 图片
@@ -104,7 +104,7 @@ public/
 
 ## 6. 隐藏层（改代码时别踩坏）
 
-五个彩蛋，记录在 `localStorage` 的 `tupo.found`，由 `Base.astro` 的 `markFound()` / `window.dsFound()` 记账，`/secrets` 负责展示进度：
+六个彩蛋，记录在 `localStorage` 的 `tupo.found`，由 `Base.astro` 的 `markFound()` / `window.dsFound()` 记账，`/secrets` 负责展示进度：
 
 | id | 触发 | 实现位置 |
 | --- | --- | --- |
@@ -113,6 +113,7 @@ public/
 | `pin` | 点节气盘上小满那盏灯 | `Dial.astro` 的 `hitsPin()` |
 | `note` | 点页脚跑马灯 | `initTickerNote()` |
 | `tc` | 点 REC 时间码 | `initTimecode()` |
+| `full` | 按住信条末尾空心「全」直到灌到 92%（首页） | `initPlay()` 的 `[data-void]` |
 
 改名字、改快捷键时，`/secrets` 里的提示文案也要同步改。
 
