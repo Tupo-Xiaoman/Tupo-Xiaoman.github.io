@@ -67,36 +67,43 @@ const steps = [
   </section>
 
   <script>
-    const wrap = document.querySelector('[data-compare]');
-    if (wrap) {
-      const top = wrap.querySelector('[data-compare-top]');
-      let dragging = false;
-      const set = (clientX) => {
-        const r = wrap.getBoundingClientRect();
-        const x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-        wrap.style.setProperty('--x', `${(x * 100).toFixed(2)}%`);
-      };
-      wrap.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        set(e.clientX);
-      });
-      wrap.addEventListener('pointerdown', (e) => {
-        dragging = true;
-        wrap.classList.add('is-drag');
-        set(e.clientX);
-        try {
-          wrap.setPointerCapture(e.pointerId);
-        } catch {}
-      });
-      const end = () => {
-        dragging = false;
-        wrap.classList.remove('is-drag');
-      };
-      wrap.addEventListener('pointerup', end);
-      wrap.addEventListener('pointercancel', end);
-      window.addEventListener('blur', end);
-      wrap.style.setProperty('--x', '52%');
+    function initCompare() {
+      const wrap = document.querySelector<HTMLElement>('[data-compare]');
+      if (wrap?.dataset.bound) return;
+      if (wrap) {
+        wrap.dataset.bound = '1';
+        const top = wrap.querySelector('[data-compare-top]');
+        let dragging = false;
+        const set = (clientX) => {
+          const r = wrap.getBoundingClientRect();
+          const x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+          wrap.style.setProperty('--x', `${(x * 100).toFixed(2)}%`);
+        };
+        wrap.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          set(e.clientX);
+        });
+        wrap.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          wrap.classList.add('is-drag');
+          set(e.clientX);
+          try {
+            wrap.setPointerCapture(e.pointerId);
+          } catch {}
+        });
+        const end = () => {
+          dragging = false;
+          wrap.classList.remove('is-drag');
+        };
+        wrap.addEventListener('pointerup', end);
+        wrap.addEventListener('pointercancel', end);
+        window.addEventListener('blur', end);
+        document.addEventListener('astro:before-swap', () => window.removeEventListener('blur', end), { once: true });
+        wrap.style.setProperty('--x', '52%');
+      }
     }
+    document.addEventListener('astro:page-load', initCompare);
+    initCompare();
   </script>
 </Base>
 

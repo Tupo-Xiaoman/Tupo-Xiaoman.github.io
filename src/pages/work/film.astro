@@ -99,73 +99,80 @@ const films = [
   </section>
 
   <script>
-    const reel = document.querySelector('[data-reel]');
-    if (reel) {
-      const takes = [...reel.querySelectorAll('[data-take]')];
-      const frames = [...reel.querySelectorAll<HTMLElement>('[data-frame]')];
+    function initFilm() {
+      const reel = document.querySelector<HTMLElement>('[data-reel]');
+      if (reel?.dataset.bound) return;
+      if (reel) {
+        reel.dataset.bound = '1';
+        const takes = [...reel.querySelectorAll('[data-take]')];
+        const frames = [...reel.querySelectorAll<HTMLElement>('[data-frame]')];
 
-      const pauseOthers = (keep: HTMLVideoElement | null) => {
-        for (const v of reel.querySelectorAll<HTMLVideoElement>('video')) {
-          if (v !== keep) v.pause();
-        }
-        for (const f of frames) {
-          const v = f.querySelector('video');
-          if (v && v !== keep) f.classList.remove('is-playing');
-        }
-      };
-
-      for (const frame of frames) {
-        const video = frame.querySelector<HTMLVideoElement>('video');
-        const btn = frame.querySelector<HTMLButtonElement>('[data-play]');
-        const label = frame.querySelector<HTMLElement>('[data-play-label]');
-        if (!video || !btn || !label) continue;
-
-        const toggle = () => {
-          if (video.paused) {
-            const src = video.dataset.src;
-            if (src && !video.src) {
-              video.src = src;
-              video.load();
-            }
-            pauseOthers(video);
-            void video.play().catch(() => {
-              /* 自动播放被浏览器拦下时保持封面 */
-            });
-          } else {
-            video.pause();
+        const pauseOthers = (keep: HTMLVideoElement | null) => {
+          for (const v of reel.querySelectorAll<HTMLVideoElement>('video')) {
+            if (v !== keep) v.pause();
+          }
+          for (const f of frames) {
+            const v = f.querySelector('video');
+            if (v && v !== keep) f.classList.remove('is-playing');
           }
         };
 
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          toggle();
-        });
-        frame.addEventListener('click', (e) => {
-          if ((e.target as HTMLElement).closest('[data-play]')) return;
-          toggle();
-        });
+        for (const frame of frames) {
+          const video = frame.querySelector<HTMLVideoElement>('video');
+          const btn = frame.querySelector<HTMLButtonElement>('[data-play]');
+          const label = frame.querySelector<HTMLElement>('[data-play-label]');
+          if (!video || !btn || !label) continue;
 
-        video.addEventListener('play', () => {
-          frame.classList.add('is-playing');
-          label.textContent = 'PAUSE';
-        });
-        video.addEventListener('pause', () => {
-          frame.classList.remove('is-playing');
-          label.textContent = 'PLAY';
-        });
+          const toggle = () => {
+            if (video.paused) {
+              const src = video.dataset.src;
+              if (src && !video.src) {
+                video.src = src;
+                video.load();
+              }
+              pauseOthers(video);
+              void video.play().catch(() => {
+                /* 自动播放被浏览器拦下时保持封面 */
+              });
+            } else {
+              video.pause();
+            }
+          };
+
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggle();
+          });
+          frame.addEventListener('click', (e) => {
+            if ((e.target as HTMLElement).closest('[data-play]')) return;
+            toggle();
+          });
+
+          video.addEventListener('play', () => {
+            frame.classList.add('is-playing');
+            label.textContent = 'PAUSE';
+          });
+          video.addEventListener('pause', () => {
+            frame.classList.remove('is-playing');
+            label.textContent = 'PLAY';
+          });
+        }
+
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) e.target.classList.add('is-live');
+              else e.target.querySelector('video')?.pause();
+            }
+          },
+          { threshold: 0.35 }
+        );
+        takes.forEach((t) => io.observe(t));
+        document.addEventListener('astro:before-swap', () => { io.disconnect(); pauseOthers(null); }, { once: true });
       }
-
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) e.target.classList.add('is-live');
-            else e.target.querySelector('video')?.pause();
-          }
-        },
-        { threshold: 0.35 }
-      );
-      takes.forEach((t) => io.observe(t));
     }
+    document.addEventListener('astro:page-load', initFilm);
+    initFilm();
   </script>
 </Base>
 

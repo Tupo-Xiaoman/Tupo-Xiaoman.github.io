@@ -79,7 +79,7 @@ const stages = [
       </div>
 
       <figure class="gm-cover">
-        <img src="/images/game/moyu.webp" alt="摸鱼接接乐 游戏画面" />
+        <img src="/images/game/moyu.webp" alt="摸鱼接接乐 游戏画面" width="1600" height="1000" />
         <figcaption class="mono">SCREENSHOT · 摸鱼接接乐 · 课堂现场</figcaption>
       </figure>
     </div>
@@ -158,39 +158,46 @@ const stages = [
   </section>
 
   <script>
-    // 摸鱼接接乐：点"网页里直接玩"才加载 iframe（3D 游戏很重，不提前占带宽）
-    const embedBox = document.querySelector<HTMLElement>('[data-embed-frame]');
-    const embedIframe = embedBox?.querySelector<HTMLIFrameElement>('iframe');
-    document.querySelector('[data-embed]')?.addEventListener('click', () => {
-      if (!embedBox || !embedIframe) return;
-      const src = embedIframe.dataset.src;
-      if (src && embedIframe.src === 'about:blank') embedIframe.src = src;
-      embedBox.hidden = false;
-      embedBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-    document.querySelector('[data-embed-close]')?.addEventListener('click', () => {
-      if (embedBox) embedBox.hidden = true;
-    });
-
-    const root = document.querySelector('[data-lv]');
-    if (root) {
-      const steps = [...root.querySelectorAll('[data-step]')];
-      const panels = [...root.querySelectorAll('[data-panel]')];
-      const dots = [...root.querySelectorAll('.lv-dot')];
-      const setStage = (i) => {
-        steps.forEach((s, k) => {
-          s.classList.toggle('is-on', k === i);
-          s.setAttribute('aria-pressed', k === i ? 'true' : 'false');
-        });
-        panels.forEach((p, k) => p.classList.toggle('is-on', k === i));
-        dots.forEach((d) => d.classList.toggle('is-on', Number(d.dataset.for) === i));
-      };
-      steps.forEach((s, i) => {
-        s.addEventListener('click', () => setStage(i));
-        s.addEventListener('pointerenter', () => setStage(i));
+    function initGame() {
+      const page = document.querySelector<HTMLElement>('.gm');
+      if (!page || page.dataset.bound) return;
+      page.dataset.bound = '1';
+      // 摸鱼接接乐：点"网页里直接玩"才加载 iframe（3D 游戏很重，不提前占带宽）
+      const embedBox = document.querySelector<HTMLElement>('[data-embed-frame]');
+      const embedIframe = embedBox?.querySelector<HTMLIFrameElement>('iframe');
+      document.querySelector('[data-embed]')?.addEventListener('click', () => {
+        if (!embedBox || !embedIframe) return;
+        const src = embedIframe.dataset.src;
+        if (src && embedIframe.src === 'about:blank') embedIframe.src = src;
+        embedBox.hidden = false;
+        embedBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
-      setStage(0);
+      document.querySelector('[data-embed-close]')?.addEventListener('click', () => {
+        if (embedBox) embedBox.hidden = true;
+      });
+
+      const root = document.querySelector('[data-lv]');
+      if (root) {
+        const steps = [...root.querySelectorAll('[data-step]')];
+        const panels = [...root.querySelectorAll('[data-panel]')];
+        const dots = [...root.querySelectorAll('.lv-dot')];
+        const setStage = (i) => {
+          steps.forEach((s, k) => {
+            s.classList.toggle('is-on', k === i);
+            s.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+          });
+          panels.forEach((p, k) => p.classList.toggle('is-on', k === i));
+          dots.forEach((d) => d.classList.toggle('is-on', Number(d.dataset.for) === i));
+        };
+        steps.forEach((s, i) => {
+          s.addEventListener('click', () => setStage(i));
+          s.addEventListener('pointerenter', () => setStage(i));
+        });
+        setStage(0);
+      }
     }
+    document.addEventListener('astro:page-load', initGame);
+    initGame();
   </script>
 </Base>
 

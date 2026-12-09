@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
+import '../styles/work-transitions.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Cursor from '../components/Cursor.astro';
@@ -75,7 +76,15 @@ const {
     <div class="grain" aria-hidden="true"></div>
       <div class="scrim" aria-hidden="true"></div>
     <div class="raw-tag mono" aria-hidden="true">RAW · UNGRADED</div>
-    <div class="veil" data-veil aria-hidden="true" transition:persist="veil"></div>
+    <div class="veil" data-veil aria-hidden="true" transition:persist="veil">
+      <span class="veil__panel veil__panel--a"></span>
+      <span class="veil__panel veil__panel--b"></span>
+      <span class="veil__frame" data-route-frame>
+        <i></i><i></i><i></i><i></i>
+        <span class="veil__guide veil__guide--x"></span>
+        <span class="veil__guide veil__guide--y"></span>
+      </span>
+    </div>
 
     {
       !bare && (
@@ -108,6 +117,7 @@ const {
     <script>
       import Lenis from 'lenis';
       import { initStarPlates, updateStarPlates, destroyStarPlates, moveStarPlates } from '../components/star-plate.js';
+      import { initWorkTransitions } from '../scripts/work-transitions.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // 部分安卓 WebView（含微信）不一定报 hover:none，所以再看主指针是否粗糙、UA 是否移动端。
@@ -908,38 +918,6 @@ const {
       }
 
       /* ------------------------------------------------------------
-         切页遮罩：进场时淡出
-         ------------------------------------------------------------ */
-      function initVeil() {
-        const veil = document.querySelector<HTMLElement>('[data-veil]');
-        if (!veil) return;
-        veil.classList.remove('is-on', 'is-out');
-      }
-
-      /* ------------------------------------------------------------
-         换页：黑场从底部升起 → 换页 → 向上抽走
-         ------------------------------------------------------------ */
-      function initRouteTransition() {
-        const W = window as Window & { __rtBound?: boolean };
-        if (W.__rtBound) return;
-        W.__rtBound = true;
-
-        document.addEventListener('astro:before-preparation', () => {
-          const v = document.querySelector<HTMLElement>('[data-veil]');
-          if (!v) return;
-          v.classList.remove('is-out');
-          v.classList.add('is-on');
-        });
-
-        document.addEventListener('astro:after-swap', () => {
-          const v = document.querySelector<HTMLElement>('[data-veil]');
-          if (!v) return;
-          v.classList.add('is-out');
-          window.setTimeout(() => v.classList.remove('is-on', 'is-out'), 560);
-        });
-      }
-
-      /* ------------------------------------------------------------
          自定义光标（元素级绑定，每页重绑；循环在 frame 里）
          ------------------------------------------------------------ */
       function initCursor() {
@@ -1507,8 +1485,7 @@ const {
         initMagnetic();
         bootMono();
         initFilmProgress();
-        initVeil();
-        initRouteTransition();
+        initWorkTransitions();
         initPreview();
         initPracticePeek();
         initCursor();

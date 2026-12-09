@@ -32,7 +32,7 @@ const chips = [
     </div>
 
     <figure class="id-plate" data-plate>
-      <img src="/images/identity/lumin.webp" alt="LUMIN 日月几何字标" />
+      <img src="/images/identity/lumin.webp" alt="LUMIN 日月几何字标" width="1400" height="1050" />
       <span class="id-guide id-guide--v" aria-hidden="true"></span>
       <span class="id-guide id-guide--h" aria-hidden="true"></span>
       <span class="id-guide id-guide--c" aria-hidden="true"></span>
@@ -114,21 +114,29 @@ const chips = [
   </section>
 
   <script>
-    const root = document.querySelector('[data-id]');
-    if (root) {
-      const plate = root.querySelector('[data-plate]');
-      const btn = root.querySelector('[data-grid-toggle]');
-      const label = root.querySelector('[data-toggle-label]');
-      const flip = () => {
-        const on = plate.classList.toggle('show-grid');
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        label.textContent = on ? '隐藏构造网格' : '显示构造网格';
-      };
-      btn.addEventListener('click', flip);
-      window.addEventListener('keydown', (e) => {
-        if (e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey) flip();
-      });
+    function initIdentity() {
+      const root = document.querySelector<HTMLElement>('[data-id]');
+      if (root?.dataset.bound) return;
+      if (root) {
+        root.dataset.bound = '1';
+        const plate = root.querySelector('[data-plate]');
+        const btn = root.querySelector('[data-grid-toggle]');
+        const label = root.querySelector('[data-toggle-label]');
+        const flip = () => {
+          const on = plate.classList.toggle('show-grid');
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          label.textContent = on ? '隐藏构造网格' : '显示构造网格';
+        };
+        btn.addEventListener('click', flip);
+        const onKey = (e: KeyboardEvent) => {
+          if (e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey) flip();
+        };
+        window.addEventListener('keydown', onKey);
+        document.addEventListener('astro:before-swap', () => window.removeEventListener('keydown', onKey), { once: true });
+      }
     }
+    document.addEventListener('astro:page-load', initIdentity);
+    initIdentity();
   </script>
 </Base>
 

@@ -102,50 +102,58 @@ const groups = ['参赛作品', '文创设计', '水墨古诗', '美育日记'];
   </div>
 
   <script define:vars={{ posters }}>
-    const lb = document.querySelector('[data-lb]');
-    const img = lb.querySelector('[data-lb-img]');
-    const count = lb.querySelector('[data-lb-count]');
-    const title = lb.querySelector('[data-lb-title]');
-    const dims = lb.querySelector('[data-lb-dims]');
-    let at = 0;
+    function initPosters() {
+      const lb = document.querySelector('[data-lb]');
+      if (!lb || lb.dataset.bound) return;
+      lb.dataset.bound = '1';
+      const img = lb.querySelector('[data-lb-img]');
+      const count = lb.querySelector('[data-lb-count]');
+      const title = lb.querySelector('[data-lb-title]');
+      const dims = lb.querySelector('[data-lb-dims]');
+      let at = 0;
 
-    const paint = () => {
-      const p = posters[at];
-      img.src = p.src;
-      img.alt = p.t;
-      count.textContent = `${String(at + 1).padStart(2, '0')} / ${posters.length}`;
-      title.textContent = p.t;
-      dims.textContent = `${p.w}×${p.h}`;
-    };
-    const open = (i) => {
-      at = i;
-      paint();
-      lb.classList.add('is-on');
-      lb.setAttribute('aria-hidden', 'false');
-      document.documentElement.classList.add('is-locked');
-    };
-    const close = () => {
-      lb.classList.remove('is-on');
-      lb.setAttribute('aria-hidden', 'true');
-      document.documentElement.classList.remove('is-locked');
-    };
-    const go = (d) => {
-      at = (at + d + posters.length) % posters.length;
-      paint();
-    };
+      const paint = () => {
+        const p = posters[at];
+        img.src = p.src;
+        img.alt = p.t;
+        count.textContent = `${String(at + 1).padStart(2, '0')} / ${posters.length}`;
+        title.textContent = p.t;
+        dims.textContent = `${p.w}×${p.h}`;
+      };
+      const open = (i) => {
+        at = i;
+        paint();
+        lb.classList.add('is-on');
+        lb.setAttribute('aria-hidden', 'false');
+        document.documentElement.classList.add('is-locked');
+      };
+      const close = () => {
+        lb.classList.remove('is-on');
+        lb.setAttribute('aria-hidden', 'true');
+        document.documentElement.classList.remove('is-locked');
+      };
+      const go = (d) => {
+        at = (at + d + posters.length) % posters.length;
+        paint();
+      };
 
-    document.querySelectorAll('[data-open]').forEach((b) => {
-      b.addEventListener('click', () => open(Number(b.dataset.open)));
-    });
-    lb.querySelector('[data-lb-close]').addEventListener('click', close);
-    lb.querySelector('[data-lb-prev]').addEventListener('click', () => go(-1));
-    lb.querySelector('[data-lb-next]').addEventListener('click', () => go(1));
-    window.addEventListener('keydown', (e) => {
-      if (!lb.classList.contains('is-on')) return;
-      if (e.key === 'Escape') close();
-      if (e.key === 'ArrowRight') go(1);
-      if (e.key === 'ArrowLeft') go(-1);
-    });
+      document.querySelectorAll('[data-open]').forEach((b) => {
+        b.addEventListener('click', () => open(Number(b.dataset.open)));
+      });
+      lb.querySelector('[data-lb-close]').addEventListener('click', close);
+      lb.querySelector('[data-lb-prev]').addEventListener('click', () => go(-1));
+      lb.querySelector('[data-lb-next]').addEventListener('click', () => go(1));
+      const onKey = (e) => {
+        if (!lb.classList.contains('is-on')) return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowRight') go(1);
+        if (e.key === 'ArrowLeft') go(-1);
+      };
+      window.addEventListener('keydown', onKey);
+      document.addEventListener('astro:before-swap', () => { window.removeEventListener('keydown', onKey); close(); }, { once: true });
+    }
+    document.addEventListener('astro:page-load', initPosters);
+    initPosters();
   </script>
 </Base>
 
