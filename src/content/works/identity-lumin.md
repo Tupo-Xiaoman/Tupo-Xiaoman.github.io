@@ -1,6 +1,6 @@
 ---
 title: 明序工作室 · LUMIN
-category: Identity ｜ 品牌
+category: Graphic · Identity ｜ 平面设计
 year: 2025
 cover: /images/works/identity-lumin.webp
 ratio: 4:3

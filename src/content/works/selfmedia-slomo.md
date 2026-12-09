@@ -1,6 +1,6 @@
 ---
 title: 慢帧 Slomo
-category: Self-media ｜ 自媒体
+category: Social ｜ 自媒体
 year: 2025
 cover: /images/works/selfmedia.webp
 ratio: 3:4

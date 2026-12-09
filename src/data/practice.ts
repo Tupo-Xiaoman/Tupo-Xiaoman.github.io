@@ -34,7 +34,7 @@ export const practice: Practice[] = [
     en: 'Poster',
     cn: '海报 · 印刷稿',
     note: '四组 · 18 张，字与图各让一步',
-    href: '/work/poster/',
+    href: '/work/graphic/#posters',
     img: '/images/poster/p01.webp',
   },
   {
@@ -50,7 +50,7 @@ export const practice: Practice[] = [
     en: 'Design',
     cn: '设计',
     note: '字标 · 规范 · 印刷稿',
-    href: '/work/identity/',
+    href: '/work/graphic/#identity',
     img: '/images/identity/lumin.webp',
   },
 ];

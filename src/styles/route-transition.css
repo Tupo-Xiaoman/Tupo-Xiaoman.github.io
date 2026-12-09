@@ -1,0 +1,385 @@
+/* 切页过场（逻辑在 src/scripts/route-transition.js）。属于 veil 层。
+   平时 visibility:hidden；过场时按 data-kit 只露出当前那一套。 */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  visibility: hidden;
+  overflow: hidden;
+  background: none;
+  transform: none;
+  transition: none;
+}
+.veil.is-active {
+  visibility: visible;
+}
+.veil__kit {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+.veil[data-kit='gate'] .veil__strips,
+.veil[data-kit='letterbox'] .veil__lb,
+.veil[data-kit='pixels'] .veil__px,
+.veil[data-kit='push'] .veil__pushkit,
+.veil[data-kit='iris'] .veil__iriskit,
+.veil[data-kit='feed'] .veil__feed,
+.veil[data-kit='cmd'] .veil__cmdkit {
+  display: block;
+}
+
+/* ---------- 片门 / 倒带 / 百叶：竖片或横条 ---------- */
+.veil[data-kit='gate'] .veil__strips {
+  display: flex;
+}
+.veil__strips[data-axis='x'] {
+  flex-direction: column;
+}
+.veil__strip {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  transform: translateY(-101%);
+}
+.veil__strips[data-axis='x'] .veil__strip {
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  transform: translateX(-101%);
+}
+.veil__strip:last-child {
+  border-right: 0;
+  border-bottom: 0;
+}
+
+/* ---------- 宽银幕：上下黑边 ---------- */
+.veil__lb > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: var(--bg);
+}
+.veil__lb--t {
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  transform: translateY(-100%);
+}
+.veil__lb--b {
+  bottom: 0;
+  transform: translateY(100%);
+}
+.veil__lb-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  z-index: 1;
+}
+
+/* ---------- 像素：方格 ---------- */
+.veil[data-kit='pixels'] .veil__px {
+  display: grid;
+  align-content: start;
+}
+.veil__px i {
+  background: var(--bg);
+  transform: scale(0);
+}
+
+/* ---------- 推屏 / 信笺 ---------- */
+.veil__push {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  border-left: 1px solid var(--accent);
+  transform: translateX(100%);
+}
+.veil__push[data-axis='y'] {
+  border-left: 0;
+  border-top: 1px solid var(--accent);
+  transform: translateY(100%);
+}
+
+/* ---------- 构造线：圆 + 十字 + 圆规圈 ---------- */
+.veil__iris {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--bg);
+  transform: scale(0);
+}
+.veil__cross {
+  position: absolute;
+  background: var(--accent);
+  z-index: 1;
+}
+.veil__cross--x {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: scaleX(0);
+}
+.veil__cross--y {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: scaleY(0);
+}
+.veil__ring {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  box-sizing: border-box;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  z-index: 1;
+}
+
+/* ---------- 刷信息流（自媒体）：四条帖子一条条往上刷 ---------- */
+.veil__post {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.35);
+  transform: translateY(102%);
+}
+.veil__post:nth-child(odd) {
+  background: var(--bg-deep);
+}
+/* 左上：帐号 + 第几条；顶上一条播放进度 */
+.veil__post::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 22px;
+  left: var(--pad);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  color: var(--gray);
+}
+.veil__post b {
+  position: absolute;
+  top: 10px;
+  left: var(--pad);
+  right: var(--pad);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.veil__post::after {
+  content: attr(data-meta);
+  position: absolute;
+  right: var(--pad);
+  bottom: 26px;
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  color: var(--gray);
+}
+html[data-theme='paper'] .veil__post {
+  box-shadow: 0 -16px 40px rgba(25, 23, 20, 0.12);
+}
+
+/* ---------- 命令面板（工具）：⌘K 敲命令，命中那一行铺满整屏 ---------- */
+.veil__cmd-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+}
+html[data-theme='paper'] .veil__cmd-dim {
+  background: rgba(25, 23, 20, 0.28);
+}
+.veil__cmd {
+  position: absolute;
+  left: 50%;
+  top: 22vh;
+  width: min(660px, calc(100vw - 2 * var(--pad)));
+  margin-left: calc(min(660px, calc(100vw - 2 * var(--pad))) / -2);
+  box-sizing: border-box;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  opacity: 0;
+  overflow: hidden;
+}
+.veil__cmd-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+}
+.veil__cmd-ps {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--gray);
+}
+.veil__cmd-caret {
+  width: 8px;
+  height: 17px;
+  margin-left: -8px;
+  background: var(--accent);
+}
+.veil__cmd-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.veil__cmd-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 7px;
+  opacity: 0;
+}
+.veil__cmd-list span {
+  position: relative;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--gray);
+}
+.veil__cmd-list b {
+  position: relative;
+  font-weight: 400;
+}
+.veil__cmd-list kbd {
+  position: relative;
+  font: inherit;
+  font-size: 11px;
+}
+.veil__cmd-hl {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.veil__cmd-hit.is-lit span,
+.veil__cmd-hit.is-lit b,
+.veil__cmd-hit.is-lit kbd {
+  color: #fff;
+}
+.veil__cmd-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transform-origin: 0 0;
+  opacity: 0;
+}
+
+.veil.is-active .veil__strip,
+.veil.is-active .veil__lb > i,
+.veil.is-active .veil__push,
+.veil.is-active .veil__iris,
+.veil.is-active .veil__post,
+.veil.is-active .veil__cmd-fill {
+  will-change: transform;
+}
+
+/* ---------- 场记板（所有过场共用） ---------- */
+.veil__slate {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 2;
+}
+.veil__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 clamp(14px, 1.8vw, 22px);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--gray);
+}
+.veil__meta span:first-child {
+  color: var(--accent);
+}
+.veil__en {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-black);
+  font-weight: 400;
+  font-size: clamp(54px, 11vw, 176px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.veil__en span {
+  display: inline-block;
+}
+.veil__sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: clamp(10px, 1.2vw, 16px) 0 0;
+}
+.veil__cn {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(16px, 1.6vw, 22px);
+  letter-spacing: 0.3em;
+  color: var(--ink-2);
+}
+.veil__path {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--gray);
+}
+.veil__bar {
+  display: block;
+  height: 1px;
+  margin-top: clamp(14px, 1.8vw, 22px);
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+/* 手机：四条竖片，字小一号 */
+@media (max-width: 700px) {
+  .veil__strip:nth-child(n + 5) {
+    display: none;
+  }
+  .veil__strip:nth-child(4) {
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .veil__en {
+    font-size: clamp(44px, 15vw, 80px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    display: none;
+  }
+}

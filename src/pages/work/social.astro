@@ -1,0 +1,435 @@
+---
+import Base from '../../layouts/Base.astro';
+
+/**
+ * 自媒体：两个频道。往下面两个数组里加条目就会上墙；空着时显示待播的空位。
+ * xPosts:       { date: '2026.12.20', text: '一句话正文', href: 'https://x.com/...' , img?: '/images/social/x-01.webp' }
+ * tiktokVideos: { date: '2026.12.20', title: '标题', href: 'https://www.tiktok.com/@.../video/...', cover: '/images/social/tt-01.webp' }
+ * 图片放 public/images/social/，webp，竖版封面 9:16。
+ */
+type XPost = { date: string; text: string; href?: string; img?: string };
+type TikTokVideo = { date: string; title: string; href?: string; cover: string };
+
+const xPosts: XPost[] = [];
+const tiktokVideos: TikTokVideo[] = [];
+
+const X_SLOTS = 3;
+const TT_SLOTS = 4;
+const pad = (n: number) => String(n).padStart(3, '0');
+
+const channels = [
+  { id: 'x', ch: 'CH.01', name: 'X', cn: '短文与图', count: xPosts.length },
+  { id: 'tiktok', ch: 'CH.02', name: 'TikTok', cn: '竖屏短片', count: tiktokVideos.length },
+];
+---
+
+<Base
+  title="Social — Tupo_小满"
+  description="Social channels: short posts on X and vertical videos on TikTok."
+>
+  <section class="so">
+    <header class="so-head mono">
+      <a href="/work/">← WORK</a>
+      <span>02 / 06 · SOCIAL · 自媒体</span>
+      <span>2 CHANNELS</span>
+    </header>
+
+    <div class="so-intro">
+      <p class="mono so-kicker"><i class="so-dot" aria-hidden="true"></i>STANDBY · 频道调试中</p>
+      <h1 class="so-title">Social</h1>
+      <p class="so-sub">
+        两个频道：X 上写短的，TikTok 上发竖的。帐号刚换过，内容陆续放进来。
+      </p>
+    </div>
+
+    <nav class="so-tune mono" aria-label="频道">
+      {channels.map((c) => (
+        <a class="so-tune__ch" href={`#${c.id}`}>
+          <span class="so-tune__no">{c.ch}</span>
+          <span class="so-tune__name">{c.name}</span>
+          <span class="so-tune__cn">{c.cn}</span>
+          <span class="so-tune__n">{c.count ? `${c.count} POSTS` : 'SOON'}</span>
+        </a>
+      ))}
+    </nav>
+
+    <!-- CH.01 · X -->
+    <section class="so-ch" id="x" aria-label="X">
+      <div class="so-ch__bar mono">
+        <span>CH.01 — X</span>
+        <span>{xPosts.length ? `${xPosts.length} POSTS` : 'NO SIGNAL'}</span>
+      </div>
+      <ol class="so-x">
+        {xPosts.length
+          ? xPosts.map((p, i) => (
+              <li class="so-x__post">
+                <a href={p.href} target="_blank" rel="noopener" class="so-x__link">
+                  <span class="so-x__meta mono">
+                    <span>#{pad(i + 1)}</span>
+                    <span>{p.date}</span>
+                  </span>
+                  <span class="so-x__text">{p.text}</span>
+                  {p.img && <img class="so-x__img" src={p.img} alt="" loading="lazy" decoding="async" />}
+                </a>
+              </li>
+            ))
+          : Array.from({ length: X_SLOTS }, (_, i) => (
+              <li class="so-x__post is-empty" aria-hidden="true">
+                <span class="so-x__meta mono">
+                  <span>#{pad(i + 1)}</span>
+                  <span>— —</span>
+                </span>
+                <span class="so-x__lines">
+                  <i style={`--w:${[92, 74, 86][i]}%`}></i>
+                  <i style={`--w:${[61, 48, 70][i]}%`}></i>
+                </span>
+              </li>
+            ))}
+      </ol>
+    </section>
+
+    <!-- CH.02 · TikTok -->
+    <section class="so-ch" id="tiktok" aria-label="TikTok">
+      <div class="so-ch__bar mono">
+        <span>CH.02 — TikTok</span>
+        <span>{tiktokVideos.length ? `${tiktokVideos.length} VIDEOS` : 'NO SIGNAL'}</span>
+      </div>
+      <ul class="so-tt">
+        {tiktokVideos.length
+          ? tiktokVideos.map((v, i) => (
+              <li class="so-tt__item">
+                <a href={v.href} target="_blank" rel="noopener" class="so-tt__frame">
+                  <img src={v.cover} alt={v.title} loading="lazy" decoding="async" />
+                  <span class="so-tt__tc mono">#{pad(i + 1)}</span>
+                </a>
+                <p class="so-tt__cap mono">
+                  <span>{v.title}</span>
+                  <span>{v.date}</span>
+                </p>
+              </li>
+            ))
+          : Array.from({ length: TT_SLOTS }, (_, i) => (
+              <li class="so-tt__item is-empty" aria-hidden="true">
+                <span class="so-tt__frame">
+                  <span class="so-tt__play"></span>
+                  <span class="so-tt__tc mono">00:00 / 00:{['15', '30', '12', '45'][i]}</span>
+                </span>
+                <p class="so-tt__cap mono">
+                  <span>#{pad(i + 1)}</span>
+                  <span>待发布</span>
+                </p>
+              </li>
+            ))}
+      </ul>
+    </section>
+
+    <footer class="so-foot mono">
+      <span>WRITE · SHOOT · CUT · POST</span>
+      <a href="/work/">ALL CATEGORIES →</a>
+    </footer>
+  </section>
+</Base>
+
+<style>
+  .so {
+    padding: 0 var(--pad) clamp(48px, 7vw, 96px);
+  }
+  .so-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 84px 0 22px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+    border-bottom: 1px solid var(--line);
+  }
+  .so-head a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .so-head a:hover {
+    color: var(--accent);
+  }
+  .so-head > span:last-child {
+    margin-right: 104px;
+  }
+
+  .so-intro {
+    padding: clamp(32px, 4.6vw, 64px) 0 clamp(26px, 3.4vw, 48px);
+  }
+  .so-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .so-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: so-blink 1.6s steps(2, end) infinite;
+  }
+  @keyframes so-blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
+  .so-title {
+    font-family: var(--font-black);
+    font-weight: 400;
+    font-size: clamp(52px, 9vw, 148px);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    margin: 0 0 18px;
+  }
+  .so-sub {
+    max-width: 44ch;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--ink-2);
+  }
+
+  /* 频道选择：两格，像电视的调台键 */
+  .so-tune {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .so-tune__ch {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'no name n' 'no cn n';
+    align-items: baseline;
+    column-gap: 18px;
+    padding: 20px 18px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+  }
+  .so-tune__ch + .so-tune__ch {
+    border-left: 1px solid var(--line);
+  }
+  .so-tune__no {
+    grid-area: no;
+    color: var(--accent);
+  }
+  .so-tune__name {
+    grid-area: name;
+    font-family: var(--font-black);
+    font-size: clamp(28px, 3.6vw, 52px);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .so-tune__cn {
+    grid-area: cn;
+    margin-top: 8px;
+    color: var(--gray);
+  }
+  .so-tune__n {
+    grid-area: n;
+    color: var(--gray);
+  }
+  @media (hover: hover) {
+    .so-tune__ch:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .so-tune__ch:hover .so-tune__no,
+    .so-tune__ch:hover .so-tune__cn,
+    .so-tune__ch:hover .so-tune__n {
+      color: #fff;
+    }
+  }
+
+  .so-ch {
+    margin-top: clamp(40px, 5vw, 80px);
+    scroll-margin-top: 80px;
+  }
+  .so-ch__bar {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+  }
+  .so-ch__bar span:first-child {
+    color: var(--ink);
+  }
+
+  /* X：一条条横着的短文 */
+  .so-x {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .so-x__post {
+    border-bottom: 1px solid var(--line);
+  }
+  .so-x__link,
+  .so-x__post.is-empty {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 24px;
+    padding: 22px 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .so-x__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--gray);
+  }
+  .so-x__text {
+    font-size: 17px;
+    line-height: 1.8;
+  }
+  .so-x__img {
+    grid-column: 2;
+    max-width: 420px;
+    border: 1px solid var(--line);
+  }
+  .so-x__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 6px;
+  }
+  .so-x__lines i {
+    display: block;
+    width: var(--w);
+    height: 9px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px);
+  }
+
+  /* TikTok：一排竖屏 */
+  .so-tt {
+    list-style: none;
+    margin: 0;
+    padding: clamp(18px, 2vw, 28px) 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(12px, 1.6vw, 24px);
+  }
+  .so-tt__frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    background: var(--bg-deep);
+    border: 1px solid var(--line);
+  }
+  .so-tt__frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .so-tt__item.is-empty .so-tt__frame {
+    border-style: dashed;
+    background:
+      linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat,
+      linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
+      var(--bg-deep);
+  }
+  .so-tt__play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    translate: -50% -50%;
+    border: 1px solid var(--gray);
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .so-tt__play::after {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 15px;
+    border-left: 13px solid var(--gray);
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+  }
+  .so-tt__tc {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 4px 6px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--ink-2);
+    background: var(--bg);
+  }
+  .so-tt__cap {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0 0;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--gray);
+  }
+
+  .so-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: clamp(40px, 5vw, 72px);
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--gray);
+  }
+  .so-foot a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .so-foot a:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 760px) {
+    .so-tune__ch {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'no' 'name' 'cn' 'n';
+      row-gap: 6px;
+      padding: 16px 12px;
+    }
+    .so-tune__cn {
+      margin-top: 0;
+    }
+    .so-x__link,
+    .so-x__post.is-empty {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .so-x__meta {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+    .so-x__img {
+      grid-column: 1;
+    }
+    .so-tt {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .so-dot {
+      animation: none;
+    }
+  }
+</style>

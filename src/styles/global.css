@@ -1096,23 +1096,7 @@ html.is-touch .cursor {
   }
 }
 
-/* 切页遮罩 */
-.veil {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  background: var(--bg);
-  transform: translateY(101%);
-  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-  will-change: transform;
-}
-.veil.is-on {
-  transform: translateY(0);
-}
-.veil.is-out {
-  transform: translateY(-101%);
-}
+/* 切页遮罩：片门过场，定义在 src/styles/route-transition.css */
 
 /* HUD：帧号 / 滚动进度 / 悬停目标 */
 .hud {

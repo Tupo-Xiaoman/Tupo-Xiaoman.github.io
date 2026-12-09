@@ -5,6 +5,12 @@ import { defineConfig } from 'astro/config';
 // 如果以后改成普通仓库 <user>/<repo>，再加 base: '/<repo>'，并把站内链接套 BASE_URL。
 export default defineConfig({
   site: 'https://tupo-xiaoman.github.io',
+  // 品牌设计和海报并进了「平面设计」；旧链接（收藏、外链）跳到新页对应分区
+  redirects: {
+    '/work/identity': '/work/graphic/#identity',
+    '/work/poster': '/work/graphic/#posters',
+    '/work/tiktok': '/work/social/',
+  },
   build: {
     // 把 CSS 直接内联进 HTML：消除「部署窗口期 HTML 引用了已被删除的哈希 CSS」导致的裸页
     inlineStylesheets: 'always',

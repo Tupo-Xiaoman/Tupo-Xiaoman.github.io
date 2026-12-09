@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import '../styles/work-transitions.css';
+import '../styles/route-transition.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Cursor from '../components/Cursor.astro';
@@ -76,14 +76,39 @@ const {
     <div class="grain" aria-hidden="true"></div>
       <div class="scrim" aria-hidden="true"></div>
     <div class="raw-tag mono" aria-hidden="true">RAW · UNGRADED</div>
+    <!-- 片门：切页过场（src/scripts/route-transition.js） -->
     <div class="veil" data-veil aria-hidden="true" transition:persist="veil">
-      <span class="veil__panel veil__panel--a"></span>
-      <span class="veil__panel veil__panel--b"></span>
-      <span class="veil__frame" data-route-frame>
-        <i></i><i></i><i></i><i></i>
-        <span class="veil__guide veil__guide--x"></span>
-        <span class="veil__guide veil__guide--y"></span>
-      </span>
+      <div class="veil__kit veil__strips">
+        <i class="veil__strip"></i><i class="veil__strip"></i><i class="veil__strip"></i>
+        <i class="veil__strip"></i><i class="veil__strip"></i><i class="veil__strip"></i>
+      </div>
+      <div class="veil__kit veil__lb"><i class="veil__lb--t"></i><i class="veil__lb--b"></i><span class="veil__lb-line"></span></div>
+      <div class="veil__kit veil__px"></div>
+      <div class="veil__kit veil__pushkit"><div class="veil__push"></div></div>
+      <div class="veil__kit veil__iriskit">
+        <span class="veil__iris"></span><span class="veil__cross veil__cross--x"></span><span class="veil__cross veil__cross--y"></span><span class="veil__ring"></span>
+      </div>
+      <div class="veil__kit veil__feed">
+        <i class="veil__post mono"><b></b></i><i class="veil__post mono"><b></b></i><i class="veil__post mono"><b></b></i><i class="veil__post mono"><b></b></i>
+      </div>
+      <div class="veil__kit veil__cmdkit">
+        <span class="veil__cmd-dim"></span>
+        <div class="veil__cmd mono">
+          <p class="veil__cmd-in"><span class="veil__cmd-ps">⌘K</span><span data-veil-cmd></span><i class="veil__cmd-caret"></i></p>
+          <ul class="veil__cmd-list">
+            <li class="veil__cmd-hit"><i class="veil__cmd-hl"></i><span>OPEN</span><b data-veil-cmdhit>Tools</b><kbd>↵</kbd></li>
+            <li><span>PLUGIN</span><b>Assets Gallery</b></li>
+            <li><span>SKIN</span><b>Paper &amp; Ink</b></li>
+          </ul>
+        </div>
+        <span class="veil__cmd-fill"></span>
+      </div>
+      <div class="veil__slate">
+        <p class="veil__meta mono"><span data-veil-cut>CUT 001</span><span data-veil-tc>00:00:00:00</span></p>
+        <p class="veil__en"><span data-veil-en>Work</span></p>
+        <p class="veil__sub"><span class="veil__cn" data-veil-cn></span><span class="veil__path mono" data-veil-path></span></p>
+        <span class="veil__bar"></span>
+      </div>
     </div>
 
     {
@@ -117,7 +142,7 @@ const {
     <script>
       import Lenis from 'lenis';
       import { initStarPlates, updateStarPlates, destroyStarPlates, moveStarPlates } from '../components/star-plate.js';
-      import { initWorkTransitions } from '../scripts/work-transitions.js';
+      import { initRouteTransition } from '../scripts/route-transition.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // 部分安卓 WebView（含微信）不一定报 hover:none，所以再看主指针是否粗糙、UA 是否移动端。
@@ -253,6 +278,32 @@ const {
           lenisRaf = requestAnimationFrame(loop);
         };
         lenisRaf = requestAnimationFrame(loop);
+      }
+
+      /* ------------------------------------------------------------
+         页内跳转：href="#id" 的链接交给 Lenis 平滑滚过去（触屏走原生）。
+         捕获阶段先拦下，免得 ClientRouter 当成一次换页。
+         ------------------------------------------------------------ */
+      let anchorsBound = false;
+      function initAnchors() {
+        if (anchorsBound) return;
+        anchorsBound = true;
+        document.addEventListener(
+          'click',
+          (e) => {
+            const a = (e.target as Element | null)?.closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+            if (!a || a.hash.length < 2) return;
+            const el = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+            if (!el) return;
+            e.preventDefault();
+            const off = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+            const y = el.getBoundingClientRect().top + window.scrollY - off;
+            if (lenis) lenis.scrollTo(y, { duration: 1.1 });
+            else window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
+            history.replaceState(history.state, '', a.hash);
+          },
+          true
+        );
       }
 
       /* ------------------------------------------------------------
@@ -1470,6 +1521,7 @@ const {
         initRawMode();
         initTickerNote();
         initLenis();
+        initAnchors();
         initHero();
         initReveal();
         initClock();
@@ -1485,7 +1537,7 @@ const {
         initMagnetic();
         bootMono();
         initFilmProgress();
-        initWorkTransitions();
+        initRouteTransition();
         initPreview();
         initPracticePeek();
         initCursor();
