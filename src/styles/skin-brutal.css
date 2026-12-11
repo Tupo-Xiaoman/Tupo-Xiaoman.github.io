@@ -1,0 +1,582 @@
+/* ==========================================================================
+   拼贴皮肤 · Tupo-Neo-Brutal（和 Orca 那套皮肤同源）
+   --------------------------------------------------------------------------
+   现在是全站默认且唯一的风格（Base.astro 的 <html data-skin="brutal">），
+   旧的黑蓝配色先收起。和正片 / 负片是两根轴：
+     皮肤 + 正片（data-theme="paper"）= 牛皮纸裁切垫，墨线 + 黑色硬投影（默认）
+     皮肤 + 负片                       = 墨和纸对调，硬投影换芥末金
+   规矩（和 Orca 皮肤一致）：
+     1. 粗墨边、无模糊硬投影、纯色块；卡片底下垫一张歪着的彩纸，这是记号；
+     2. 带字的元素不旋转，要歪就让垫纸伪元素去歪；
+     3. 常驻动画只有印章在转（transform），减弱动态下停。
+   真人试过又否掉的两个方向，别再走：
+     - 首页名字做成两条歪纸条 + 管线做成四色便利贴 →「太花」
+     - 收成黑白、颜色只在悬停出现 / 只留黄色一种 →「不够风格」「不如最开始」
+   ========================================================================== */
+
+html[data-skin='brutal'] {
+  --sk-yolk: #f2c546;
+  --sk-sky: #8fc7e8;
+  --sk-blush: #f29bb0;
+  --sk-mint: #9fd4a8;
+  --sk-on: #171310;
+  --sk-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sk-r: 12px;
+
+  /* 负片：墨纸对调，投影芥末金 */
+  --bg: #16120e;
+  --bg-deep: #221d17;
+  --ink: #f2efe3;
+  --ink-2: #d2cab9;
+  --gray: #978b76;
+  --line: rgba(242, 239, 227, 0.32);
+  --accent: #e05245;
+  --sk-edge: #f2efe3;
+  --sk-drop: #a8842a;
+  --sk-dot: rgba(242, 239, 227, 0.16);
+  --sk-grid: rgba(242, 239, 227, 0.05);
+  --sk-tick: rgba(242, 239, 227, 0.45);
+  color-scheme: dark;
+}
+html[data-skin='brutal'][data-theme='paper'] {
+  /* 正片：牛皮纸 32% 混进纸色，就是裁切垫 */
+  --bg: #e9e1cf;
+  --bg-deep: #fffdf6;
+  --ink: #171310;
+  --ink-2: #3b322a;
+  --gray: #7b6f5e;
+  --line: rgba(23, 19, 16, 0.42);
+  --accent: #c7352b;
+  --sk-edge: #171310;
+  --sk-drop: #171310;
+  --sk-dot: rgba(23, 19, 16, 0.26);
+  --sk-grid: rgba(23, 19, 16, 0.08);
+  --sk-tick: rgba(23, 19, 16, 0.5);
+  color-scheme: light;
+}
+
+/* ---------- 桌面：点阵 + 64px 大格 ---------- */
+html[data-skin='brutal'] body {
+  background:
+    radial-gradient(var(--sk-dot) 1.2px, transparent 1.35px) 0 0 / 16px 16px,
+    linear-gradient(var(--sk-grid) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, var(--sk-grid) 1px, transparent 1px) 0 0 / 64px 64px,
+    var(--bg);
+}
+html[data-skin='brutal'] ::selection {
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+}
+
+/* 颗粒、胶片孔、角标收起；左边那条胶片孔改成刻度尺，顶上加一把黄尺 */
+html[data-skin='brutal'] .grain,
+html[data-skin='brutal'] .film-edge--r,
+html[data-skin='brutal'] .marks span {
+  display: none;
+}
+html[data-skin='brutal'] .film-edge--l {
+  left: 0;
+  width: 12px;
+  background:
+    linear-gradient(var(--sk-tick) 0 1.5px, transparent 1.5px) 0 14px / 12px 64px repeat-y,
+    linear-gradient(var(--sk-tick) 0 1px, transparent 1px) 0 14px / 6px 8px repeat-y,
+    var(--bg-deep);
+  border-right: 2px solid var(--sk-edge);
+}
+html[data-skin='brutal'] .film-edge__fill {
+  display: none;
+}
+html[data-skin='brutal'] .marks::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  background:
+    linear-gradient(90deg, var(--sk-on) 0 1.5px, transparent 1.5px) 14px 0 / 64px 12px repeat-x,
+    linear-gradient(90deg, var(--sk-on) 0 1px, transparent 1px) 14px 0 / 8px 6px repeat-x,
+    var(--sk-yolk);
+  border-bottom: 2px solid var(--sk-edge);
+}
+html[data-skin='brutal'] .scrim {
+  background: linear-gradient(to bottom, var(--bg) 62%, transparent);
+}
+html[data-skin='brutal'] .ghost-word {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--line);
+}
+html[data-skin='brutal'] .field {
+  opacity: 0.4;
+}
+
+/* ---------- 页头：便签名牌 + 胶囊导航 ---------- */
+html[data-skin='brutal'] .site-header {
+  mix-blend-mode: normal;
+  color: var(--ink);
+  padding-top: 26px;
+}
+html[data-skin='brutal'] .brand {
+  padding: 6px 12px;
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+  border: 2px solid var(--sk-edge);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--sk-drop);
+}
+html[data-skin='brutal'] .nav {
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+}
+html[data-skin='brutal'] .nav > a {
+  padding: 7px 14px;
+  background: var(--bg-deep);
+  border: 2px solid var(--sk-edge);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--sk-drop);
+  transition: translate 0.25s var(--sk-pop), box-shadow 0.25s var(--sk-pop), background-color 0.25s;
+}
+html[data-skin='brutal'] .nav > a::after {
+  display: none;
+}
+html[data-skin='brutal'] .nav > a:hover {
+  color: var(--ink);
+  translate: -1px -1px;
+  box-shadow: 3px 3px 0 var(--sk-drop);
+}
+html[data-skin='brutal'] .nav > a[aria-current='page'] {
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+}
+html[data-skin='brutal'] .nav > a[aria-current='page'] .nav__cn {
+  color: var(--sk-on);
+}
+html[data-skin='brutal'] .theme-tog {
+  padding: 6px 10px;
+  background: var(--bg-deep);
+  border: 2px solid var(--sk-edge);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--sk-drop);
+}
+
+/* ---------- 标签：黄胶带 ---------- */
+html[data-skin='brutal'] :is(.t-eyebrow, .hero__eyebrow, .tl-kicker, .so-kicker, .gx-kicker, .id-kicker, .lv-kicker) {
+  width: fit-content;
+  padding: 5px 10px;
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+  border: 2px solid var(--sk-edge);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--sk-drop);
+}
+
+/* ---------- 目录行：一张卡 + 底下一张歪着的彩纸 ---------- */
+html[data-skin='brutal'] .cat-row {
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 16px;
+  padding-inline: 20px;
+  border: 0;
+  transition: translate 0.3s var(--sk-pop);
+}
+/* 卡面（::after）压在垫纸（::before）上面；两层都在行内部的层叠里，文字在最上 */
+html[data-skin='brutal'] .cat-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-deep);
+  border: 2.5px solid var(--sk-edge);
+  border-radius: var(--sk-r);
+}
+html[data-skin='brutal'] .cat-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border: 2px solid var(--sk-edge);
+  border-radius: var(--sk-r);
+  background: var(--sk-sky);
+  transform: translate(6px, 6px) rotate(-0.9deg);
+  transition: transform 0.35s var(--sk-pop);
+}
+html[data-skin='brutal'] .cat-row:nth-child(4n + 2)::before {
+  background: var(--sk-blush);
+  transform: translate(6px, 6px) rotate(0.8deg);
+}
+html[data-skin='brutal'] .cat-row:nth-child(4n + 3)::before {
+  background: var(--sk-mint);
+  transform: translate(5px, 7px) rotate(-0.5deg);
+}
+html[data-skin='brutal'] .cat-row:nth-child(4n + 4)::before {
+  background: var(--sk-yolk);
+  transform: translate(7px, 5px) rotate(1deg);
+}
+html[data-skin='brutal'] .cat-row:last-child {
+  border-bottom: 0;
+}
+html[data-skin='brutal'] .cat-row--open:hover {
+  translate: -2px -2px;
+}
+html[data-skin='brutal'] .cat-row--open:hover::before {
+  transform: translate(9px, 9px) rotate(-1.4deg);
+}
+html[data-skin='brutal'] .cat-row__state {
+  justify-self: end;
+  padding: 5px 10px;
+  border: 2px solid var(--sk-edge);
+  border-radius: 999px;
+  color: var(--ink);
+}
+html[data-skin='brutal'] .cat-row--open:hover .cat-row__state {
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+}
+
+/* 首页「在做什么」：粗墨分隔线 */
+html[data-skin='brutal'] .prac__row {
+  border-color: var(--sk-edge);
+  border-width: 2px;
+}
+
+/* ---------- 图：墨框 + 圆角 + 硬投影 ---------- */
+html[data-skin='brutal']
+  :is(
+    .so-card__cover,
+    .tl-plate,
+    .tl-shots figure img,
+    .tl-compare,
+    .tl-tab__thumb,
+    .ps-tile__img,
+    .id-plate,
+    .id-duo__item img,
+    .case-cover,
+    .gm-cover,
+    .take__frame,
+    .prac-peek,
+    .next-work
+  ) {
+  border: 2.5px solid var(--sk-edge);
+  border-radius: var(--sk-r);
+  box-shadow: 4px 4px 0 var(--sk-drop);
+  overflow: hidden;
+}
+html[data-skin='brutal'] .so-card__in:hover .so-card__cover,
+html[data-skin='brutal'] .ps-tile:hover .ps-tile__img {
+  box-shadow: 6px 6px 0 var(--sk-drop);
+}
+
+/* ---------- 按钮、标签、切换：胶囊 + 小硬影 ---------- */
+html[data-skin='brutal'] :is(.btn, .vbtn, .chip, .id-toggle, .gx-index__subs a, .lb__close) {
+  background: var(--bg-deep);
+  color: var(--ink);
+  border: 2px solid var(--sk-edge);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--sk-drop);
+}
+html[data-skin='brutal'] :is(.btn, .vbtn, .chip, .id-toggle, .gx-index__subs a):hover,
+html[data-skin='brutal'] :is(.chip.is-active, .vbtn.is-active, .btn--solid, .id-toggle[aria-pressed='true']) {
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+}
+html[data-skin='brutal'] :is(.btn, .vbtn, .chip, .gx-index__subs a):active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--sk-drop);
+}
+
+/* 工具页标签 / 平面页跳转条 / 自媒体频道：一排索引卡 */
+html[data-skin='brutal'] :is(.tl-tabs, .gx-jump, .so-ch, .so-stats, .so-tune) {
+  background: var(--bg-deep);
+  border: 2.5px solid var(--sk-edge);
+  border-radius: var(--sk-r);
+  box-shadow: 4px 4px 0 var(--sk-drop);
+  overflow: hidden;
+}
+html[data-skin='brutal'] .tl-tab.is-on,
+html[data-skin='brutal'] .gx-jump a.is-on {
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+}
+html[data-skin='brutal'] .tl-tab.is-on :is(.tl-tab__no, .tl-tab__cn, .tl-tab__meta),
+html[data-skin='brutal'] .gx-jump a.is-on b {
+  color: var(--sk-on);
+}
+html[data-skin='brutal'] .tl-tabs__ink,
+html[data-skin='brutal'] .gx-jump a::after {
+  display: none;
+}
+html[data-skin='brutal'] .gx-jump {
+  border-radius: 999px;
+}
+html[data-skin='brutal'] .so-stat:last-child dd {
+  color: var(--accent);
+}
+html[data-skin='brutal'] .so-card__bar {
+  border-top: 2px solid var(--sk-edge);
+}
+
+/* ---------- 页脚：跑马灯变一条黄胶带 ---------- */
+html[data-skin='brutal'] .ticker {
+  background: var(--sk-yolk);
+  color: var(--sk-on);
+  border-top: 2.5px solid var(--sk-edge);
+  border-bottom: 2.5px solid var(--sk-edge);
+}
+html[data-skin='brutal'] .ticker * {
+  color: var(--sk-on);
+}
+
+/* ---------- 页头那枚印章：一键切换 ---------- */
+.skin-tog {
+  pointer-events: auto;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.skin-tog svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.6s var(--ease);
+}
+.skin-tog__ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.skin-tog text {
+  fill: currentColor;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.skin-tog__dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  transition: transform 0.4s var(--sk-pop, var(--ease)), background-color 0.3s;
+}
+.skin-tog:hover svg {
+  transform: rotate(40deg);
+}
+.skin-tog:hover .skin-tog__dot {
+  transform: scale(1.2);
+}
+.skin-tog:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+/* 开着：黄底红心、墨边、硬投影，慢慢转 */
+html[data-skin='brutal'] .skin-tog {
+  background: var(--bg-deep);
+  border: 2px solid var(--sk-edge);
+  box-shadow: 2px 2px 0 var(--sk-drop);
+  color: var(--ink);
+}
+html[data-skin='brutal'] .skin-tog svg {
+  animation: skin-spin 16s linear infinite;
+}
+html[data-skin='brutal'] .skin-tog__ring {
+  opacity: 0;
+}
+html[data-skin='brutal'] .skin-tog__dot {
+  width: 16px;
+  height: 16px;
+  background: #c7352b;
+  border: 2px solid var(--sk-edge);
+  box-shadow: 0 0 0 3px var(--sk-yolk);
+}
+@keyframes skin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 切换瞬间：新画面像一张纸「啪」地拍下来 */
+html.skin-swap::view-transition-old(root) {
+  animation: none;
+}
+html.skin-swap::view-transition-new(root) {
+  animation: skin-slap 0.5s var(--ease) both;
+}
+@keyframes skin-slap {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+
+@media (max-width: 700px) {
+  .skin-tog {
+    width: 36px;
+    height: 36px;
+  }
+  html[data-skin='brutal'] .brand {
+    padding: 4px 6px;
+    word-break: keep-all;
+  }
+  html[data-skin='brutal'] .nav {
+    gap: 4px;
+  }
+  html[data-skin='brutal'] .nav > a {
+    padding: 4px 7px;
+    font-size: 12px;
+    box-shadow: 1.5px 1.5px 0 var(--sk-drop);
+  }
+  html[data-skin='brutal'] .theme-tog {
+    padding: 3px 5px;
+  }
+  html[data-skin='brutal'] .cat-row {
+    padding-inline: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='brutal'] .skin-tog svg {
+    animation: none;
+  }
+  html.skin-swap::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+
+/* ---------- 首页预览：一张挂着的拍立得，随指针横向速度晃 ---------- */
+.prac-peek__cap {
+  display: none;
+}
+html[data-skin='brutal'] .prac-peek {
+  width: clamp(240px, 22vw, 330px);
+  height: clamp(250px, 23vw, 350px);
+  background: #fffdf6;
+  border: 0;
+  border-radius: 4px;
+  /* 用 outline 画框：不进 offsetHeight，图带每格位移才对得上 */
+  outline: 2.5px solid #171310;
+  box-shadow: 8px 8px 0 #171310;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) rotate(calc(-3deg + var(--tilt, 0) * 1deg));
+  transform-origin: 50% 0;
+}
+html[data-skin='brutal'] .prac-peek::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  width: 92px;
+  height: 24px;
+  background: rgba(242, 197, 70, 0.85);
+  border: 1.5px solid rgba(23, 19, 16, 0.4);
+  border-top: 0;
+  transform: translateX(-50%) rotate(-3deg);
+}
+html[data-skin='brutal'] .prac-peek__item {
+  position: relative;
+  height: clamp(250px, 23vw, 350px);
+  padding: 22px 14px 58px;
+}
+html[data-skin='brutal'] .prac-peek__item img {
+  position: absolute;
+  top: 22px;
+  left: 14px;
+  width: calc(100% - 28px);
+  height: calc(100% - 80px);
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  background: #e9e1cf;
+  border: 1.5px solid #171310;
+}
+html[data-skin='brutal'] .prac-peek__cap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: #171310;
+}
+html[data-skin='brutal'] .prac-peek__cap b {
+  font-family: var(--font-black);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+html[data-skin='brutal'] .prac-peek__cap span {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: #c7352b;
+}
+
+/* ---------- 盖章：空白处点一下，落一枚「小满」红印（Base.astro 的 initStamp） ---------- */
+.stamp {
+  position: absolute;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  padding: 4px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 1;
+  color: #c7352b;
+  border: 3px solid #c7352b;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3.5px #c7352b;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  user-select: none;
+  animation: stamp-in 4.2s var(--ease) both;
+}
+.stamp i {
+  font-style: normal;
+}
+html[data-theme]:not([data-theme='paper']) .stamp,
+html:not([data-theme]) .stamp {
+  mix-blend-mode: normal;
+  color: #e05245;
+  border-color: #e05245;
+}
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--r, 0deg)) scale(1.7);
+  }
+  7% {
+    opacity: 1;
+    transform: rotate(var(--r, 0deg)) scale(0.9);
+  }
+  12% {
+    transform: rotate(var(--r, 0deg)) scale(1);
+  }
+  80% {
+    opacity: 0.9;
+    transform: rotate(var(--r, 0deg)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--r, 0deg)) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    display: none;
+  }
+}

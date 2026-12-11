@@ -62,6 +62,13 @@ public/
 
 ## 3. 设计约定（改动前必须遵守）
 
+> **2026-12 起全站默认是「拼贴风」（Tupo-Neo-Brutal）**：`<html data-skin="brutal" data-theme="paper">`，样式在 `src/styles/skin-brutal.css`，文件头写了规矩和被否过的方向。
+> 牛皮纸底 + 点阵网格、粗墨边、无模糊硬投影、黄胶带，卡片下垫一张歪着的彩纸（天蓝 / 粉 / 薄荷 / 黄）。明暗只在这个风格里切（存 `tupo.mode`）。
+> 旧的黑蓝配色（下面第 1 条）先收起不用，页头的皮肤印章开关也隐藏了（`Header.astro` 的 `SHOW_SKIN_TOGGLE`）。
+> 真人否过：首页名字做成歪纸条 + 四色便利贴（太花）；收成黑白或只留黄色（不够风格）。改风格前先问。
+> 拼贴风专属的玩法：切页统一是「拍纸」（`route-transition.js` 的 `slap`，彩纸颜色见 `PAPER_OF`）；首页预览是会晃的拍立得（`--tilt`，在 `frame()` 里算）；
+> 首屏「小满贴纸」（`index.astro` 的 `.xm`，点一下换姿势和台词，图在 `public/images/ip/`）；空白处点击盖「小满」红印（`Base.astro` 的 `initStamp()`）。
+
 1. **底色近黑** `--bg #0c0c0c`；**只有一个强调色** `--accent #2b52ff`（蓝）。`--pin #ff3b1f` 只留给时间码红点。
 2. **花活只能进已有的五层**（`.grain` 颗粒 / `.field` 数据场 / `.ghost-word` 幽灵大字 / `.hud` 读数 / `.veil` 切页）。想加新效果，先问它属于哪一层；不属于任何一层就别加。
 3. **字体分工**：英文大字用 `var(--font-black)`（Archivo Black）；中文大字用 `var(--font-serif)`（Noto Serif SC 900，首屏名字是**空心描边** `-webkit-text-stroke`）；读数/标签用等宽。

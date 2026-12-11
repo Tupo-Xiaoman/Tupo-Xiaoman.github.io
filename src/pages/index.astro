@@ -20,6 +20,16 @@ const visibleCategories = categories.filter((c) => !c.hidden);
         <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal data-physics>
           {['Tupo_', 'Xiaoman'].map(word => <span aria-hidden="true">{[...word].map(letter => <span class:list={['hero__glyph', { 'hero__caret': letter === '_' }]} data-hero-glyph>{letter}</span>)}</span>)}
         </h1>
+        <!-- 小满贴纸：点一下换姿势、换一句话；悬停时右下角翘起来 -->
+        <button class="xm" type="button" data-xm data-pose="0" data-cursor="hover" aria-label="小满贴纸，点一下换个姿势">
+          <span class="xm__card">
+            <img class="xm__img" src="/images/ip/point.webp" alt="" width="360" height="360" decoding="async" />
+            <img class="xm__img" src="/images/ip/talk.webp" alt="" width="360" height="360" loading="lazy" decoding="async" />
+            <img class="xm__img" src="/images/ip/think.webp" alt="" width="360" height="360" loading="lazy" decoding="async" />
+            <span class="xm__curl" aria-hidden="true"></span>
+          </span>
+          <span class="xm__bubble" data-xm-say aria-live="polite">这是我的名字 ←</span>
+        </button>
         <div class="hero__copy">
           <p class="hero__signature" data-reveal data-misreg data-text="小满">小满</p>
 
@@ -74,6 +84,36 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     document.addEventListener('astro:page-load', bindDialReadout);
     bindDialReadout();
 
+    // 小满贴纸：每点一下换一句，姿势跟着轮换（指 / 说 / 想）；说完 2.6 秒气泡收起
+    const XM_LINES = [
+      '这是我的名字 ←',
+      '五个月，从 0 涨到 4 万粉丝',
+      '下一条视频拍什么呢……',
+      '在页面空白处点一下试试？',
+      '按住信条里那个空心「全」字',
+      '再戳就要收费了',
+    ];
+    function bindSticker() {
+      const el = document.querySelector<HTMLElement>('[data-xm]');
+      const say = el?.querySelector<HTMLElement>('[data-xm-say]');
+      if (!el || !say || el.dataset.bound) return;
+      el.dataset.bound = '1';
+      let i = 0;
+      let t = 0;
+      el.addEventListener('click', () => {
+        i = (i + 1) % XM_LINES.length;
+        el.dataset.pose = String(i % 3);
+        say.textContent = XM_LINES[i];
+        el.classList.remove('is-talking');
+        void el.offsetWidth; // 重新触发气泡弹出
+        el.classList.add('is-talking');
+        clearTimeout(t);
+        t = window.setTimeout(() => el.classList.remove('is-talking'), 2600);
+      });
+    }
+    document.addEventListener('astro:page-load', bindSticker);
+    bindSticker();
+
 
   </script>
 
@@ -113,6 +153,7 @@ const visibleCategories = categories.filter((c) => !c.hidden);
           {practice.map((e) => (
             <figure class="prac-peek__item">
               <img src={e.img} alt="" loading="lazy" decoding="async" />
+              <figcaption class="prac-peek__cap"><b>{e.en}</b><span>{e.cn}</span></figcaption>
             </figure>
           ))}
         </div>
@@ -465,5 +506,142 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     .pipe::before { content:''; position:absolute; left:0; right:0; top:0; height:1px; background:var(--accent); transform-origin:0 50%; transform:scaleX(var(--p, 0)); z-index:1; }
     @media(max-width:860px) { .pipe::before { display:none; } }
     @media(prefers-reduced-motion:reduce) { .pipe { --p:1 !important; } }
+
+    /* ---------- 小满贴纸：白边照片贴纸，压在名字那一行的右端 ---------- */
+    .xm {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-self: end;
+      align-self: center;
+      position: relative;
+      z-index: 3;
+      width: clamp(120px, 11vw, 168px);
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .xm__card {
+      position: relative;
+      display: block;
+      aspect-ratio: 1;
+      padding: 7px;
+      overflow: hidden;
+      background: #fffdf6;
+      border: 3px solid var(--sk-edge, var(--ink));
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 var(--sk-drop, var(--ink));
+      transform: rotate(7deg);
+      transition: transform 0.45s var(--sk-pop, var(--ease)), box-shadow 0.45s var(--sk-pop, var(--ease));
+    }
+    .xm__img {
+      position: absolute;
+      inset: 7px;
+      width: calc(100% - 14px);
+      height: calc(100% - 14px);
+      object-fit: cover;
+      border-radius: 11px;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.2s var(--ease), transform 0.35s var(--sk-pop, var(--ease));
+    }
+    .xm[data-pose='0'] .xm__img:nth-child(1),
+    .xm[data-pose='1'] .xm__img:nth-child(2),
+    .xm[data-pose='2'] .xm__img:nth-child(3) {
+      opacity: 1;
+      transform: none;
+    }
+    /* 右下角翘起：一块折过来的三角，背面是贴纸底纸的颜色 */
+    .xm__curl {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(315deg, var(--bg) 0 50%, #ece4d2 50% 100%);
+      border-top-left-radius: 10px;
+      box-shadow: -3px -3px 0 rgba(23, 19, 16, 0.18);
+      transform-origin: 100% 100%;
+      transform: scale(0.3);
+      transition: transform 0.4s var(--sk-pop, var(--ease));
+    }
+    .xm__bubble {
+      position: absolute;
+      right: 62%;
+      bottom: 88%;
+      width: max-content;
+      max-width: 220px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: left;
+      color: var(--sk-on, #171310);
+      background: var(--sk-yolk, #f2c546);
+      border: 2.5px solid var(--sk-edge, var(--ink));
+      border-radius: 14px 14px 2px 14px;
+      box-shadow: 3px 3px 0 var(--sk-drop, var(--ink));
+      opacity: 0;
+      transform: translateY(8px) scale(0.85);
+      transform-origin: 100% 100%;
+      transition: opacity 0.2s var(--ease), transform 0.35s var(--sk-pop, var(--ease));
+      pointer-events: none;
+    }
+    .xm.is-talking .xm__bubble,
+    .xm:focus-visible .xm__bubble {
+      opacity: 1;
+      transform: none;
+    }
+    .xm:active .xm__card {
+      transform: rotate(4deg) scale(0.96);
+    }
+    @media (hover: hover) {
+      .xm:hover .xm__card {
+        transform: rotate(-3deg) translate(-4px, -6px);
+        box-shadow: 10px 12px 0 var(--sk-drop, var(--ink));
+      }
+      .xm:hover .xm__curl {
+        transform: scale(1);
+      }
+      .xm:hover .xm__bubble {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    /* ≤999 时 hero__intro 是竖排 flex：贴纸靠右，往上叠到 Xiaoman 那一行的右端 */
+    @media (max-width: 999px) {
+      .xm {
+        align-self: flex-end;
+        width: 76px;
+        margin: -84px -6px 0 0;
+      }
+      .xm__card {
+        padding: 5px;
+        border-width: 2.5px;
+        border-radius: 12px;
+      }
+      .xm__img {
+        inset: 5px;
+        width: calc(100% - 10px);
+        height: calc(100% - 10px);
+        border-radius: 8px;
+      }
+      .xm__bubble {
+        right: 20%;
+        bottom: auto;
+        top: 104%;
+        border-radius: 14px 2px 14px 14px;
+        transform-origin: 100% 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .xm__card,
+      .xm__img,
+      .xm__curl,
+      .xm__bubble {
+        transition: none;
+      }
+    }
   </style>
 </Base>

@@ -1,6 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 
+// 竹林古寺先不上站
+const SHOW_LEVEL = false;
+
 const stages = [
   {
     k: '01',
@@ -47,13 +50,13 @@ const stages = [
 
 <Base
   title="Game — Tupo_小满"
-  description="An in-progress Wuxia action level built in Unreal Engine 5: bamboo forest, mountain gate, one fight."
+  description="A small browser game you can play right here: catch the snacks your deskmate throws without getting caught."
 >
   <section class="gm" id="moyu">
     <header class="gm-head mono">
       <a href="/work/">← WORK</a>
       <span>06 / 06 · GAME · 游戏开发</span>
-      <span>02 PROJECTS</span>
+      <span>01 PROJECT</span>
     </header>
 
     <div class="gm-body">
@@ -99,6 +102,8 @@ const stages = [
     </div>
   </section>
 
+  {/* 竹林古寺（UE5 关卡）先隐藏：内容留着，SHOW_LEVEL 改回 true 就重新上站 */}
+  {SHOW_LEVEL && (
   <section class="lv" data-lv>
     <header class="lv-head mono">
       <span>PROJECT 02 — 进行中</span>
@@ -156,6 +161,7 @@ const stages = [
       <span>下一阶段：山门遭遇战</span>
     </footer>
   </section>
+  )}
 
   <script>
     function initGame() {

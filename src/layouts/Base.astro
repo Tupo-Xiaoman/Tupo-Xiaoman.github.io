@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import '../styles/route-transition.css';
+import '../styles/skin-brutal.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Cursor from '../components/Cursor.astro';
@@ -25,27 +26,32 @@ const {
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-skin="brutal" data-theme="paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0c0c0c" data-theme-color />
+    <meta name="theme-color" content="#e9e1cf" data-theme-color />
     <!-- 正片/负片：在首帧绘制前就套上记住的配色，避免闪一下黑；
          ClientRouter 换页会换掉 <html> 的属性，所以在 before-swap 时把配色带过去 -->
     <script is:inline>
       (() => {
         const root = document.documentElement;
         const apply = (doc, t) => {
-          if (t === 'paper') doc.documentElement.dataset.theme = 'paper';
-          else delete doc.documentElement.dataset.theme;
-          doc.querySelector('[data-theme-color]')?.setAttribute('content', t === 'paper' ? '#f3efe7' : '#0c0c0c');
+          if (t === 'ink') delete doc.documentElement.dataset.theme;
+          else doc.documentElement.dataset.theme = 'paper';
+          doc.querySelector('[data-theme-color]')?.setAttribute('content', t === 'ink' ? '#16120e' : '#e9e1cf');
         };
+        // 拼贴风（Neo-Brutal）现在是全站唯一的风格，直接写在 <html> 上；
+        // 旧的黑蓝配色先收起来。明暗只在拼贴风里切：默认牛皮纸（亮），记在 tupo.mode。
         let t = null;
-        try { t = localStorage.getItem('tupo.theme'); } catch {}
+        try { t = localStorage.getItem('tupo.mode'); } catch {}
         apply(document, t);
-        document.addEventListener('astro:before-swap', (e) => apply(e.newDocument, root.dataset.theme || 'ink'));
+        document.addEventListener('astro:before-swap', (e) => {
+          apply(e.newDocument, root.dataset.theme === 'paper' ? 'paper' : 'ink');
+          e.newDocument.documentElement.dataset.skin = 'brutal';
+        });
       })();
     </script>
 
@@ -102,6 +108,10 @@ const {
           </ul>
         </div>
         <span class="veil__cmd-fill"></span>
+      </div>
+      <div class="veil__kit veil__paperkit">
+        <i class="veil__paper veil__paper--back"></i>
+        <i class="veil__paper veil__paper--front"><b class="veil__tape veil__tape--l"></b><b class="veil__tape veil__tape--r"></b></i>
       </div>
       <div class="veil__slate">
         <p class="veil__meta mono"><span data-veil-cut>CUT 001</span><span data-veil-tc>00:00:00:00</span></p>
@@ -466,14 +476,19 @@ const {
          正片 / 负片切换：支持 View Transitions 的浏览器用「显影」过渡，
          其余直接切。委托在 document 上，换页后无需重绑。
          ------------------------------------------------------------ */
+      function setThemeNow(next: 'paper' | 'ink') {
+        const root = document.documentElement;
+        if (next === 'paper') root.dataset.theme = 'paper';
+        else delete root.dataset.theme;
+        try { localStorage.setItem('tupo.mode', next); } catch {}
+        document.querySelector('[data-theme-color]')?.setAttribute('content', next === 'paper' ? '#e9e1cf' : '#16120e');
+        document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(next === 'paper')));
+      }
+
       function setTheme(next: 'paper' | 'ink') {
         const root = document.documentElement;
         const apply = () => {
-          if (next === 'paper') root.dataset.theme = 'paper';
-          else delete root.dataset.theme;
-          try { localStorage.setItem('tupo.theme', next); } catch {}
-          document.querySelector('[data-theme-color]')?.setAttribute('content', next === 'paper' ? '#f3efe7' : '#0c0c0c');
-          document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(next === 'paper')));
+          setThemeNow(next);
           document.dispatchEvent(new CustomEvent('ds:theme', { detail: next }));
         };
         const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
@@ -482,6 +497,82 @@ const {
         root.classList.add(cls);
         vt.call(document, apply).finished.finally(() => root.classList.remove(cls));
       }
+      /* ------------------------------------------------------------
+         拼贴皮肤：页头那枚印章一键开关。打开时顺手切到正片（牛皮纸那面），
+         关掉时把之前的明暗还回去。
+         ------------------------------------------------------------ */
+      function setSkin(on: boolean) {
+        const root = document.documentElement;
+        const apply = () => {
+          if (on) {
+            try { localStorage.setItem('tupo.themeBeforeSkin', root.dataset.theme === 'paper' ? 'paper' : 'ink'); } catch {}
+            root.dataset.skin = 'brutal';
+            try { localStorage.setItem('tupo.skin', 'brutal'); } catch {}
+            if (root.dataset.theme !== 'paper') setThemeNow('paper');
+          } else {
+            delete root.dataset.skin;
+            try { localStorage.removeItem('tupo.skin'); } catch {}
+            let prev: string | null = null;
+            try { prev = localStorage.getItem('tupo.themeBeforeSkin'); } catch {}
+            if (prev === 'ink' || prev === 'paper') setThemeNow(prev);
+          }
+          document.querySelectorAll<HTMLElement>('[data-skin-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+          document.dispatchEvent(new CustomEvent('ds:theme', { detail: root.dataset.theme === 'paper' ? 'paper' : 'ink' }));
+        };
+        const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+        if (!vt || reduceMotion) { apply(); return; }
+        root.classList.add('skin-swap');
+        vt.call(document, apply).finished.finally(() => root.classList.remove('skin-swap'));
+      }
+
+      function initSkinToggle() {
+        const on = document.documentElement.dataset.skin === 'brutal';
+        document.querySelectorAll<HTMLElement>('[data-skin-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+        const w = window as Window & { __skinBound?: boolean };
+        if (w.__skinBound) return;
+        w.__skinBound = true;
+        document.addEventListener('click', (e) => {
+          const btn = (e.target as Element | null)?.closest?.('[data-skin-toggle]');
+          if (!btn) return;
+          setSkin(document.documentElement.dataset.skin !== 'brutal');
+        });
+      }
+
+      /* ------------------------------------------------------------
+         盖章（拼贴风的光标层小玩法）：在页面空白处点一下，盖一枚「小满」红印，
+         几秒后褪掉；同屏最多 12 枚。链接、按钮、图片、可拨弄的字上不盖。
+         只用 click，不加 pointermove / rAF；触屏与减弱动态不盖。
+         ------------------------------------------------------------ */
+      function initStamp() {
+        const w = window as Window & { __stampBound?: boolean };
+        if (w.__stampBound || isTouch) return;
+        w.__stampBound = true;
+        const SKIP =
+          'a, button, input, textarea, select, label, summary, video, img, canvas, svg, dialog, [data-cursor], [data-physics], [data-void], [contenteditable]';
+        const live: HTMLElement[] = [];
+        document.addEventListener('click', (e) => {
+          if (e.button !== 0 || reduceMotion || document.documentElement.dataset.skin !== 'brutal') return;
+          const t = e.target as Element | null;
+          if (!t || t.closest(SKIP)) return;
+          if (String(window.getSelection?.() ?? '').length) return;
+          const el = document.createElement('span');
+          el.className = 'stamp';
+          el.setAttribute('aria-hidden', 'true');
+          el.innerHTML = '<i>小</i><i>满</i>';
+          el.style.left = e.pageX + 'px';
+          el.style.top = e.pageY + 'px';
+          el.style.setProperty('--r', (Math.random() * 28 - 14).toFixed(1) + 'deg');
+          document.body.appendChild(el);
+          live.push(el);
+          if (live.length > 12) live.shift()?.remove();
+          el.addEventListener('animationend', () => {
+            el.remove();
+            const i = live.indexOf(el);
+            if (i >= 0) live.splice(i, 1);
+          });
+        });
+      }
+
       function initThemeToggle() {
         const paper = document.documentElement.dataset.theme === 'paper';
         document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(paper)));
@@ -1044,7 +1135,8 @@ const {
         if (!list || !peek || !strip || !rows.length) return;
         const motion = matchMedia('(prefers-reduced-motion: reduce)');
         if (isTouch) return;
-        let shown = false, current = 0, previousTime = 0;
+        // 拼贴风下预览是一张挂着的拍立得：按横向速度晃（--tilt，度）
+        let shown = false, current = 0, previousTime = 0, lastX = 0, tilt = 0;
         updatePracticePeek = () => {
           const bounds = list.getBoundingClientRect();
           const inside = pointer.moved && !motion.matches &&
@@ -1053,7 +1145,7 @@ const {
             document.elementFromPoint(pointer.x, pointer.y)?.closest('[data-prac]') === list;
           if (!inside) {
             if (shown) peek.classList.remove('is-on');
-            shown = false; previousTime = 0; return;
+            shown = false; previousTime = 0; tilt = 0; return;
           }
           const centers = rows.map(row => { const r = row.getBoundingClientRect(); return r.top + r.height / 2; });
           let target = centers.length - 1;
@@ -1071,6 +1163,10 @@ const {
           const y = Math.max(10, Math.min(innerHeight - h - 10, pointer.y - h / 2));
           peek.style.setProperty('--px', x.toFixed(2) + 'px');
           peek.style.setProperty('--py', y.toFixed(2) + 'px');
+          const swing = shown && dt > 0 ? Math.max(-14, Math.min(14, ((x - lastX) / dt) * 0.012)) : 0;
+          tilt += (swing - tilt) * (1 - Math.exp(-(dt || 0.016) * 10));
+          lastX = x;
+          peek.style.setProperty('--tilt', tilt.toFixed(2));
           strip.style.transform = 'translate3d(0, ' + (-current * h).toFixed(2) + 'px, 0)';
           if (!shown) peek.classList.add('is-on');
           shown = true;
@@ -1534,6 +1630,8 @@ const {
         initGhosts();
         initFills();
         initThemeToggle();
+        initSkinToggle();
+        initStamp();
         initMagnetic();
         bootMono();
         initFilmProgress();

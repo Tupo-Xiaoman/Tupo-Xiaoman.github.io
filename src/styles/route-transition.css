@@ -25,8 +25,51 @@
 .veil[data-kit='push'] .veil__pushkit,
 .veil[data-kit='iris'] .veil__iriskit,
 .veil[data-kit='feed'] .veil__feed,
-.veil[data-kit='cmd'] .veil__cmdkit {
+.veil[data-kit='cmd'] .veil__cmdkit,
+.veil[data-kit='slap'] .veil__paperkit {
   display: block;
+}
+
+/* ---------- 拍纸（拼贴风）：彩纸垫底 + 一张带胶带的纸 ---------- */
+.veil__paper {
+  position: absolute;
+  inset: -7vh -7vw;
+  border: 3px solid var(--sk-edge, var(--ink));
+  transform: translateY(120%);
+}
+.veil__paper--back {
+  background: var(--slap, var(--sk-yolk, #f2c546));
+}
+/* 纸面比屏幕小一圈，四周露出歪着的彩纸，去处的颜色一眼可见 */
+.veil__paper--front {
+  inset: clamp(18px, 4vh, 44px) clamp(14px, 3vw, 48px);
+  border-radius: 6px;
+  background:
+    radial-gradient(var(--sk-dot, rgba(0, 0, 0, 0.2)) 1.2px, transparent 1.35px) 0 0 / 16px 16px,
+    var(--bg-deep);
+  box-shadow: 12px 12px 0 var(--sk-drop, var(--ink));
+}
+.veil__tape {
+  position: absolute;
+  top: -18px;
+  width: clamp(120px, 14vw, 200px);
+  height: clamp(30px, 3.4vw, 42px);
+  background: color-mix(in srgb, var(--slap, #f2c546) 78%, transparent);
+  border: 2px solid color-mix(in srgb, var(--sk-edge, #171310) 45%, transparent);
+  opacity: 0;
+}
+.veil__tape--l {
+  left: 7%;
+}
+.veil__tape--r {
+  right: 9%;
+}
+.veil[data-kit='slap'] .veil__meta {
+  border-bottom: 2px solid var(--sk-edge, var(--line));
+}
+.veil[data-kit='slap'] .veil__bar {
+  height: 4px;
+  background: var(--sk-edge, var(--accent));
 }
 
 /* ---------- 片门 / 倒带 / 百叶：竖片或横条 ---------- */

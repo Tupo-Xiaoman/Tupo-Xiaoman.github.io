@@ -20,6 +20,8 @@ const works = defineCollection({
     order: z.number().default(0),
     /** 是否出现在首页 Recent work */
     featured: z.boolean().default(true),
+    /** true = 先不上站（文件留着，详情页不生成） */
+    hidden: z.boolean().default(false),
   }),
 });
 

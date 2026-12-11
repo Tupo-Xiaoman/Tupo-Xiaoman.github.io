@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 
 export async function getStaticPaths() {
-  const works = (await getCollection('works')).sort((a, b) => a.data.order - b.data.order);
+  const works = (await getCollection('works', (w) => !w.data.hidden)).sort((a, b) => a.data.order - b.data.order);
   return works.map((entry, i) => ({
     params: { slug: entry.id },
     props: { entry, index: i, total: works.length, next: works[(i + 1) % works.length] },

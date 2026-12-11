@@ -11,6 +11,10 @@
 //   自媒体             刷信息流 四条帖子一条条往上刷，带播放进度，再整摞刷走
 //   工具与插件         命令面板 ⌘K 落下、敲出命令、命中那一行铺满整屏，再像面板一样收回去
 //
+// 拼贴风（html[data-skin="brutal"]，现在是默认）下，所有去处统一换成「拍纸」：
+//   一张彩纸垫底、一张贴着胶带的纸从下面拍上来，换完页再从右上角揭走；
+//   彩纸颜色跟作品目录那张卡底下垫的颜色一致（PAPER_OF）。
+//
 // 只用 Web Animations 做有限时长的 transform / opacity，不开循环、不加 pointermove。
 // 后退/前进与减弱动态不演；连续点击会打断上一段并清场。
 import { categories } from '../data/categories';
@@ -28,6 +32,12 @@ for (const c of categories) {
   LABELS[`/work/${c.slug}/`] = [c.en, c.cn];
   CAT[c.slug] = c;
 }
+// 和 skin-brutal.css 里目录卡垫纸的顺序一致：天蓝 / 粉 / 薄荷 / 黄
+const PAPERS = ['var(--sk-sky)', 'var(--sk-blush)', 'var(--sk-mint)', 'var(--sk-yolk)'];
+const PAPER_OF = { '/': 'var(--sk-yolk)', '/about/': 'var(--sk-mint)', '/contact/': 'var(--sk-blush)', '/work/': 'var(--sk-yolk)' };
+categories
+  .filter((c) => !c.hidden)
+  .forEach((c, i) => (PAPER_OF[`/work/${c.slug}/`] = PAPERS[i % PAPERS.length]));
 const KIT_OF = { film: 'letterbox', game: 'pixels', ui: 'push', graphic: 'iris', social: 'feed', tools: 'cmd' };
 
 const pad = (n, l = 2) => String(n).padStart(l, '0');
@@ -35,6 +45,10 @@ const slash = (p) => (p.endsWith('/') ? p : `${p}/`);
 
 function routeFor(url) {
   const path = slash(url.pathname);
+  if (document.documentElement.dataset.skin === 'brutal') {
+    const m = path.match(/^\/work\/([^/]+)\/$/);
+    return { kit: 'slap', dir: 'y', slug: m && CAT[m[1]] ? m[1] : undefined, paper: PAPER_OF[path] || 'var(--sk-yolk)' };
+  }
   if (path === '/') return { kit: 'gate', dir: 'up' };
   if (path === '/about/') return { kit: 'gate', dir: 'x' };
   if (path === '/contact/') return { kit: 'push', dir: 'y' };
@@ -73,6 +87,8 @@ function tagFor(route, cut) {
       return `FEED ${no} · LIVE`;
     case 'cmd':
       return `CMD ${no} · RUN`;
+    case 'slap':
+      return no ? `SHEET ${no} · ${pad(cut, 3)}` : `SHEET ${pad(cut, 3)}`;
     default:
       return route.dir === 'up' ? `REWIND · CUT ${pad(cut, 3)}` : `CUT ${pad(cut, 3)}`;
   }
@@ -141,6 +157,52 @@ export function initRouteTransition() {
 
   /* ---------------- 各套过场：cover 返回要等的动画，reveal 负责走掉 ---------------- */
   const KITS = {
+    // 拍纸：垫纸先弹上来，纸面带着两截胶带跟着拍下；走的时候纸从右上角被揭走
+    slap: {
+      slate: 260,
+      cover(v, c) {
+        v.style.setProperty('--slap', c.paper);
+        const back = v.querySelector('.veil__paper--back');
+        const front = v.querySelector('.veil__paper--front');
+        const pop = 'cubic-bezier(.3,1.35,.55,1)';
+        const tl = v.querySelector('.veil__tape--l');
+        const tr = v.querySelector('.veil__tape--r');
+        play(tl, [{ opacity: 0, transform: 'translateY(-40px) rotate(-14deg) scale(1.4)' }, { opacity: 1, transform: 'rotate(-7deg)' }], {
+          duration: 220,
+          delay: 400,
+          easing: pop,
+        });
+        play(tr, [{ opacity: 0, transform: 'translateY(-40px) rotate(12deg) scale(1.4)' }, { opacity: 1, transform: 'rotate(5deg)' }], {
+          duration: 220,
+          delay: 460,
+          easing: pop,
+        });
+        return [
+          play(back, [{ transform: 'translateY(118%) rotate(8deg)' }, { transform: 'rotate(-2.4deg)' }], { duration: 380, easing: pop }),
+          play(front, [{ transform: 'translateY(120%) rotate(-7deg) scale(1.03)' }, { transform: 'none' }], {
+            duration: 420,
+            delay: 80,
+            easing: pop,
+          }),
+        ];
+      },
+      reveal(v) {
+        const peel = 'cubic-bezier(.6,0,.3,1)';
+        play(v.querySelector('.veil__tape--l'), [{ opacity: 1, transform: 'rotate(-7deg)' }, { opacity: 1, transform: 'rotate(-7deg)' }], { duration: 10 });
+        play(v.querySelector('.veil__tape--r'), [{ opacity: 1, transform: 'rotate(5deg)' }, { opacity: 1, transform: 'rotate(5deg)' }], { duration: 10 });
+        play(v.querySelector('.veil__paper--front'), [{ transform: 'none' }, { transform: 'translate(22%, -125%) rotate(14deg)' }], {
+          duration: 560,
+          easing: peel,
+        });
+        play(v.querySelector('.veil__paper--back'), [{ transform: 'rotate(-2.4deg)' }, { transform: 'translate(-12%, -130%) rotate(-12deg)' }], {
+          duration: 560,
+          delay: 90,
+          easing: peel,
+        });
+        return 90 + 560;
+      },
+    },
+
     gate: {
       slate: 90,
       cover(v, c) {

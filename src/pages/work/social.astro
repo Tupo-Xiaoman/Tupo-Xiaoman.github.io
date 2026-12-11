@@ -2,129 +2,185 @@
 import Base from '../../layouts/Base.astro';
 
 /**
- * 自媒体：两个频道。往下面两个数组里加条目就会上墙；空着时显示待播的空位。
- * xPosts:       { date: '2026.12.20', text: '一句话正文', href: 'https://x.com/...' , img?: '/images/social/x-01.webp' }
- * tiktokVideos: { date: '2026.12.20', title: '标题', href: 'https://www.tiktok.com/@.../video/...', cover: '/images/social/tt-01.webp' }
- * 图片放 public/images/social/，webp，竖版封面 9:16。
+ * 自媒体：上面是帐号概况，下面是作品卡。
+ * 加作品 = 往 works 里加一条 + 一张 1:1 封面（public/images/social/，webp）。
+ * 点卡片不跳出站，在站内弹出一张「贴纸夹」看这条内容。
+ * 以后有了自己发的视频 / 截图，往 media 里加（public/videos 或 public/images/social），弹层里就会按顺序放出来。
  */
-type XPost = { date: string; text: string; href?: string; img?: string };
-type TikTokVideo = { date: string; title: string; href?: string; cover: string };
+type Media = { type: 'video' | 'image'; src: string; poster?: string; caption?: string };
+type Work = {
+  title: string;
+  label: string; // 卡片上沿那条小字：名称 / 渠道
+  kind: string; // 卡片上沿右侧：类型
+  desc: string;
+  cover: string;
+  media?: Media[];
+};
 
-const xPosts: XPost[] = [];
-const tiktokVideos: TikTokVideo[] = [];
+const works: Work[] = [
+  {
+    title: '0 → 4 万粉丝',
+    label: '抖音创作号',
+    kind: 'Creator · 独家签约',
+    desc: '两个月拿到抖音独家签约，五个月从 0 涨到 4 万粉丝。',
+    cover: '/images/social/creator.webp',
+  },
+  {
+    title: '单条 417 万+ 播放',
+    label: '抖音创作号',
+    kind: 'Top video',
+    desc: '最高一条 39 万+ 赞、417 万+ 播放；帐号总播放超过 2500 万。',
+    cover: '/images/social/top-video.webp',
+  },
+  {
+    title: 'Build in Public',
+    label: '抖音 + X',
+    kind: 'Daily log',
+    desc: '学 AI 工具、给 Orca 搓插件、搭自己的工作台，做到哪发到哪。',
+    cover: '/images/social/build-in-public.webp',
+  },
+  {
+    title: '招商银行 × Mastercard',
+    label: 'Build in Public 号',
+    kind: 'Brand film',
+    desc: '万事达借记卡竖屏宣传片，16 万播放。',
+    cover: '/images/social/cmb-film.webp',
+  },
+  {
+    title: 'Many agents, one workflow',
+    label: 'X · @Tupo_Xiaoman',
+    kind: 'Multi-agent',
+    desc: '练多 Agent 协作；12 月 5 日去了南京的 Grok Bot 线下 Meetup，现场那条近 5000 播放。',
+    cover: '/images/social/x-agents.webp',
+  },
+];
 
-const X_SLOTS = 3;
-const TT_SLOTS = 4;
-const pad = (n: number) => String(n).padStart(3, '0');
+const stats = [
+  { v: '4.1万', k: '粉丝', en: 'Followers' },
+  { v: '169万', k: '获赞', en: 'Likes' },
+  { v: '2500万+', k: '总播放', en: 'Views' },
+  { v: '417万+', k: '单条最高', en: 'Top video' },
+];
 
 const channels = [
-  { id: 'x', ch: 'CH.01', name: 'X', cn: '短文与图', count: xPosts.length },
-  { id: 'tiktok', ch: 'CH.02', name: 'TikTok', cn: '竖屏短片', count: tiktokVideos.length },
+  { ch: 'CH.01', name: '抖音 · 创作号', note: '4.1 万粉丝 · 独家签约' },
+  { ch: 'CH.02', name: '抖音 · Build in Public', note: '插件、工作台、Meetup，外加品牌片' },
+  { ch: 'CH.03', name: 'X · @Tupo_Xiaoman', note: 'AI 实验与多 Agent', href: 'https://x.com/Tupo_Xiaoman' },
 ];
+
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Base
   title="Social — Tupo_小满"
-  description="Social channels: short posts on X and vertical videos on TikTok."
+  description="Social: a signed Douyin creator with 40K followers, plus a Build in Public log on Douyin and X about AI tools and multi-agent workflows."
 >
   <section class="so">
     <header class="so-head mono">
       <a href="/work/">← WORK</a>
       <span>02 / 06 · SOCIAL · 自媒体</span>
-      <span>2 CHANNELS</span>
+      <span>{works.length} PIECES</span>
     </header>
 
-    <div class="so-intro">
-      <p class="mono so-kicker"><i class="so-dot" aria-hidden="true"></i>STANDBY · 频道调试中</p>
+    <div class="so-hero">
+      <div class="so-id">
+        <img class="so-id__av" src="/images/social/avatar.webp" alt="Tupo_小满 的 IP 形象" width="240" height="240" />
+        <div>
+          <p class="so-id__name">Tupo_小满</p>
+          <p class="mono so-id__handle">@Tupo_Xiaoman · 抖音独家签约作者</p>
+        </div>
+      </div>
       <h1 class="so-title">Social</h1>
       <p class="so-sub">
-        两个频道：X 上写短的，TikTok 上发竖的。帐号刚换过，内容陆续放进来。
+        探索 AI 和自媒体怎么结合。一个号做内容，一个号公开记录：最近在学 AI 工具、练多 Agent 协作，做到哪发到哪。
       </p>
     </div>
 
-    <nav class="so-tune mono" aria-label="频道">
-      {channels.map((c) => (
-        <a class="so-tune__ch" href={`#${c.id}`}>
-          <span class="so-tune__no">{c.ch}</span>
-          <span class="so-tune__name">{c.name}</span>
-          <span class="so-tune__cn">{c.cn}</span>
-          <span class="so-tune__n">{c.count ? `${c.count} POSTS` : 'SOON'}</span>
-        </a>
+    <dl class="so-stats">
+      {stats.map((s) => (
+        <div class="so-stat">
+          <dt class="mono">{s.en} · {s.k}</dt>
+          <dd>{s.v}</dd>
+        </div>
       ))}
-    </nav>
+    </dl>
 
-    <!-- CH.01 · X -->
-    <section class="so-ch" id="x" aria-label="X">
-      <div class="so-ch__bar mono">
-        <span>CH.01 — X</span>
-        <span>{xPosts.length ? `${xPosts.length} POSTS` : 'NO SIGNAL'}</span>
-      </div>
-      <ol class="so-x">
-        {xPosts.length
-          ? xPosts.map((p, i) => (
-              <li class="so-x__post">
-                <a href={p.href} target="_blank" rel="noopener" class="so-x__link">
-                  <span class="so-x__meta mono">
-                    <span>#{pad(i + 1)}</span>
-                    <span>{p.date}</span>
-                  </span>
-                  <span class="so-x__text">{p.text}</span>
-                  {p.img && <img class="so-x__img" src={p.img} alt="" loading="lazy" decoding="async" />}
-                </a>
-              </li>
-            ))
-          : Array.from({ length: X_SLOTS }, (_, i) => (
-              <li class="so-x__post is-empty" aria-hidden="true">
-                <span class="so-x__meta mono">
-                  <span>#{pad(i + 1)}</span>
-                  <span>— —</span>
-                </span>
-                <span class="so-x__lines">
-                  <i style={`--w:${[92, 74, 86][i]}%`}></i>
-                  <i style={`--w:${[61, 48, 70][i]}%`}></i>
-                </span>
-              </li>
-            ))}
-      </ol>
-    </section>
+    <ul class="so-ch mono" aria-label="频道">
+      {channels.map((c) => (
+        <li>
+          {c.href ? (
+            <a href={c.href} target="_blank" rel="noopener" data-cursor="hover">
+              <span class="so-ch__no">{c.ch}</span><span class="so-ch__name">{c.name} ↗</span><span class="so-ch__note">{c.note}</span>
+            </a>
+          ) : (
+            <span class="so-ch__row">
+              <span class="so-ch__no">{c.ch}</span><span class="so-ch__name">{c.name}</span><span class="so-ch__note">{c.note}</span>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
 
-    <!-- CH.02 · TikTok -->
-    <section class="so-ch" id="tiktok" aria-label="TikTok">
-      <div class="so-ch__bar mono">
-        <span>CH.02 — TikTok</span>
-        <span>{tiktokVideos.length ? `${tiktokVideos.length} VIDEOS` : 'NO SIGNAL'}</span>
-      </div>
-      <ul class="so-tt">
-        {tiktokVideos.length
-          ? tiktokVideos.map((v, i) => (
-              <li class="so-tt__item">
-                <a href={v.href} target="_blank" rel="noopener" class="so-tt__frame">
-                  <img src={v.cover} alt={v.title} loading="lazy" decoding="async" />
-                  <span class="so-tt__tc mono">#{pad(i + 1)}</span>
-                </a>
-                <p class="so-tt__cap mono">
-                  <span>{v.title}</span>
-                  <span>{v.date}</span>
-                </p>
-              </li>
-            ))
-          : Array.from({ length: TT_SLOTS }, (_, i) => (
-              <li class="so-tt__item is-empty" aria-hidden="true">
-                <span class="so-tt__frame">
-                  <span class="so-tt__play"></span>
-                  <span class="so-tt__tc mono">00:00 / 00:{['15', '30', '12', '45'][i]}</span>
-                </span>
-                <p class="so-tt__cap mono">
-                  <span>#{pad(i + 1)}</span>
-                  <span>待发布</span>
-                </p>
-              </li>
+    <div class="so-grid-head mono">
+      <span>SELECTED / 作品</span>
+      <span>2026 ~ NOW</span>
+    </div>
+    <ol class="so-grid">
+      {works.map((w, i) => {
+        return (
+          <li class="so-card" style={`--i:${i}`}>
+            <button type="button" class="so-card__in" data-so-open={i} data-cursor="hover" aria-haspopup="dialog">
+              <span class="so-card__bar mono">
+                <span>{pad(i + 1)} · {w.label}</span>
+                <span>{w.kind}</span>
+              </span>
+              <span class="so-card__cover">
+                <img src={w.cover} alt={w.title} width="1200" height="1200" loading="lazy" decoding="async" />
+              </span>
+              <span class="so-card__t">{w.title}<i class="mono"> ＋</i></span>
+              <span class="so-card__d">{w.desc}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+
+    <dialog class="so-view" data-so-view aria-label="作品内容">
+      <button type="button" class="so-view__x mono" data-so-close data-cursor="hover" aria-label="关闭">CLOSE ✕</button>
+      {works.map((w, i) => (
+        <article class="so-view__post" data-so-post={i} hidden>
+          <div class="so-view__media">
+            <figure class="so-view__sheet">
+              <span class="so-view__tape" aria-hidden="true"></span>
+              <img src={w.cover} alt={w.title} width="1200" height="1200" loading="lazy" decoding="async" />
+            </figure>
+            {(w.media ?? []).map((m) => (
+              <figure class="so-view__sheet">
+                {m.type === 'video' ? (
+                  <video src={m.src} poster={m.poster} controls playsinline preload="none"></video>
+                ) : (
+                  <img src={m.src} alt={m.caption ?? w.title} loading="lazy" decoding="async" />
+                )}
+                {m.caption && <figcaption class="mono">{m.caption}</figcaption>}
+              </figure>
             ))}
-      </ul>
-    </section>
+          </div>
+          <div class="so-view__text">
+            <p class="mono so-view__no">{pad(i + 1)} / {pad(works.length)} · {w.label}</p>
+            <h2 class="so-view__t">{w.title}</h2>
+            <p class="so-view__kind mono">{w.kind}</p>
+            <p class="so-view__d">{w.desc}</p>
+            <div class="so-view__nav mono">
+              <button type="button" data-so-step="-1" data-cursor="hover">← PREV</button>
+              <button type="button" data-so-step="1" data-cursor="hover">NEXT →</button>
+            </div>
+          </div>
+        </article>
+      ))}
+    </dialog>
 
     <footer class="so-foot mono">
-      <span>WRITE · SHOOT · CUT · POST</span>
+      <span>WRITE · SHOOT · CUT · POST · IN PUBLIC</span>
       <a href="/work/">ALL CATEGORIES →</a>
     </footer>
   </section>
@@ -155,29 +211,31 @@ const channels = [
     margin-right: 104px;
   }
 
-  .so-intro {
-    padding: clamp(32px, 4.6vw, 64px) 0 clamp(26px, 3.4vw, 48px);
+  .so-hero {
+    padding: clamp(30px, 4vw, 56px) 0 clamp(26px, 3.4vw, 44px);
   }
-  .so-kicker {
+  .so-id {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 10px;
-    letter-spacing: 0.16em;
-    color: var(--accent);
-    margin: 0 0 14px;
+    gap: 14px;
+    margin-bottom: clamp(18px, 2.4vw, 30px);
   }
-  .so-dot {
-    width: 7px;
-    height: 7px;
+  .so-id__av {
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: var(--accent);
-    animation: so-blink 1.6s steps(2, end) infinite;
+    border: 1px solid var(--line);
+    background: #c4c3c8;
   }
-  @keyframes so-blink {
-    50% {
-      opacity: 0.15;
-    }
+  .so-id__name {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .so-id__handle {
+    margin-top: 4px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--accent);
   }
   .so-title {
     font-family: var(--font-black);
@@ -188,205 +246,180 @@ const channels = [
     margin: 0 0 18px;
   }
   .so-sub {
-    max-width: 44ch;
+    max-width: 46ch;
     font-size: 15px;
     line-height: 1.9;
     color: var(--ink-2);
   }
 
-  /* 频道选择：两格，像电视的调台键 */
-  .so-tune {
+  /* 四个数字：像仪表读数 */
+  .so-stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
-  .so-tune__ch {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'no name n' 'no cn n';
-    align-items: baseline;
-    column-gap: 18px;
-    padding: 20px 18px;
-    color: var(--ink);
-    text-decoration: none;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+  .so-stat {
+    padding: 20px 18px 22px;
   }
-  .so-tune__ch + .so-tune__ch {
+  .so-stat + .so-stat {
     border-left: 1px solid var(--line);
   }
-  .so-tune__no {
-    grid-area: no;
-    color: var(--accent);
-  }
-  .so-tune__name {
-    grid-area: name;
-    font-family: var(--font-black);
-    font-size: clamp(28px, 3.6vw, 52px);
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-  .so-tune__cn {
-    grid-area: cn;
-    margin-top: 8px;
-    color: var(--gray);
-  }
-  .so-tune__n {
-    grid-area: n;
-    color: var(--gray);
-  }
-  @media (hover: hover) {
-    .so-tune__ch:hover {
-      background: var(--accent);
-      color: #fff;
-    }
-    .so-tune__ch:hover .so-tune__no,
-    .so-tune__ch:hover .so-tune__cn,
-    .so-tune__ch:hover .so-tune__n {
-      color: #fff;
-    }
-  }
-
-  .so-ch {
-    margin-top: clamp(40px, 5vw, 80px);
-    scroll-margin-top: 80px;
-  }
-  .so-ch__bar {
-    display: flex;
-    justify-content: space-between;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
-    font-size: 10px;
+  .so-stat dt {
+    font-size: 9.5px;
     letter-spacing: 0.16em;
     color: var(--gray);
   }
-  .so-ch__bar span:first-child {
-    color: var(--ink);
+  .so-stat dd {
+    margin: 12px 0 0;
+    font-family: var(--font-black);
+    font-size: clamp(30px, 3.6vw, 56px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .so-stat:last-child dd {
+    color: var(--accent);
   }
 
-  /* X：一条条横着的短文 */
-  .so-x {
+  .so-ch {
     list-style: none;
     margin: 0;
     padding: 0;
-  }
-  .so-x__post {
-    border-bottom: 1px solid var(--line);
-  }
-  .so-x__link,
-  .so-x__post.is-empty {
     display: grid;
-    grid-template-columns: 160px minmax(0, 1fr);
-    gap: 24px;
-    padding: 22px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .so-ch li + li {
+    border-left: 1px solid var(--line);
+  }
+  .so-ch a,
+  .so-ch__row {
+    display: grid;
+    gap: 8px;
+    padding: 16px 18px;
     color: var(--ink);
     text-decoration: none;
+    transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
   }
-  .so-x__meta {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 10px;
-    letter-spacing: 0.14em;
+  .so-ch__no {
+    color: var(--accent);
+  }
+  .so-ch__name {
+    font-size: 12px;
+  }
+  .so-ch__note {
     color: var(--gray);
   }
-  .so-x__text {
-    font-size: 17px;
-    line-height: 1.8;
-  }
-  .so-x__img {
-    grid-column: 2;
-    max-width: 420px;
-    border: 1px solid var(--line);
-  }
-  .so-x__lines {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding-top: 6px;
-  }
-  .so-x__lines i {
-    display: block;
-    width: var(--w);
-    height: 9px;
-    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px);
+  @media (hover: hover) {
+    .so-ch a:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .so-ch a:hover .so-ch__no,
+    .so-ch a:hover .so-ch__note {
+      color: #fff;
+    }
   }
 
-  /* TikTok：一排竖屏 */
-  .so-tt {
+  /* 作品：方形封面卡，三列错落 */
+  .so-grid-head {
+    display: flex;
+    justify-content: space-between;
+    margin-top: clamp(48px, 6vw, 96px);
+    padding-bottom: 12px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--ink);
+  }
+  .so-grid-head span:last-child {
+    color: var(--gray);
+  }
+  .so-grid {
     list-style: none;
     margin: 0;
-    padding: clamp(18px, 2vw, 28px) 0 0;
+    padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(12px, 1.6vw, 24px);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(28px, 3vw, 48px) clamp(16px, 2vw, 32px);
   }
-  .so-tt__frame {
-    position: relative;
+  .so-card:nth-child(3n + 2) {
+    margin-top: clamp(40px, 6vw, 96px);
+  }
+  .so-card__in {
     display: block;
-    aspect-ratio: 9 / 16;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .so-card__bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+  .so-card__bar span:first-child {
+    color: var(--ink-2);
+  }
+  .so-card__cover {
+    display: block;
+    aspect-ratio: 1;
     overflow: hidden;
     background: var(--bg-deep);
-    border: 1px solid var(--line);
   }
-  .so-tt__frame img {
+  .so-card__cover img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.8s var(--ease), filter 0.5s var(--ease);
   }
-  .so-tt__item.is-empty .so-tt__frame {
-    border-style: dashed;
-    background:
-      linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat,
-      linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
-      var(--bg-deep);
+  .so-card__t {
+    display: block;
+    margin-top: 14px;
+    font-family: var(--font-black);
+    font-size: clamp(18px, 1.6vw, 24px);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
-  .so-tt__play {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 46px;
-    height: 46px;
-    translate: -50% -50%;
-    border: 1px solid var(--gray);
-    border-radius: 50%;
-    background: var(--bg);
+  .so-card__t i {
+    font-style: normal;
+    font-size: 0.7em;
+    color: var(--accent);
   }
-  .so-tt__play::after {
-    content: '';
-    position: absolute;
-    left: 18px;
-    top: 15px;
-    border-left: 13px solid var(--gray);
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-  }
-  .so-tt__tc {
-    position: absolute;
-    left: 10px;
-    bottom: 10px;
-    padding: 4px 6px;
-    font-size: 9px;
-    letter-spacing: 0.12em;
+  .so-card__d {
+    display: block;
+    margin-top: 8px;
+    max-width: 34ch;
+    font-size: 13px;
+    line-height: 1.8;
     color: var(--ink-2);
-    background: var(--bg);
   }
-  .so-tt__cap {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 10px 0 0;
-    font-size: 9.5px;
-    letter-spacing: 0.12em;
-    color: var(--gray);
+  @media (hover: hover) {
+    .so-card__in:hover .so-card__cover img {
+      transform: scale(1.035);
+    }
+    .so-card__in:hover .so-card__bar span:first-child {
+      color: var(--accent);
+    }
   }
 
   .so-foot {
     display: flex;
     justify-content: space-between;
-    margin-top: clamp(40px, 5vw, 72px);
+    margin-top: clamp(48px, 6vw, 88px);
     padding-top: 18px;
     border-top: 1px solid var(--line);
     font-size: 9.5px;
@@ -401,35 +434,233 @@ const channels = [
     color: var(--accent);
   }
 
-  @media (max-width: 760px) {
-    .so-tune__ch {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'no' 'name' 'cn' 'n';
-      row-gap: 6px;
-      padding: 16px 12px;
+  @media (max-width: 1000px) {
+    .so-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .so-tune__cn {
+    .so-card:nth-child(3n + 2) {
       margin-top: 0;
     }
-    .so-x__link,
-    .so-x__post.is-empty {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
+    .so-card:nth-child(2n) {
+      margin-top: clamp(40px, 8vw, 80px);
     }
-    .so-x__meta {
-      flex-direction: row;
-      justify-content: space-between;
-    }
-    .so-x__img {
-      grid-column: 1;
-    }
-    .so-tt {
+  }
+  @media (max-width: 700px) {
+    .so-stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .so-stat:nth-child(3) {
+      border-left: 0;
+    }
+    .so-stat:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+    .so-ch {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .so-ch li + li {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+    .so-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .so-card:nth-child(2n) {
+      margin-top: 0;
+    }
+  }
+
+  /* ---------- 站内查看：一张贴在切割垫上的纸 ---------- */
+  .so-view {
+    width: min(1120px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: clamp(20px, 3vw, 40px);
+    overflow: auto;
+    color: var(--ink);
+    background: var(--bg-deep);
+    border: 2.5px solid var(--sk-edge, var(--ink));
+    border-radius: 18px;
+    box-shadow: 10px 10px 0 var(--sk-drop, var(--ink));
+    overscroll-behavior: contain;
+  }
+  .so-view::backdrop {
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .so-view[open] {
+    animation: so-slap 0.45s var(--ease) both;
+  }
+  @keyframes so-slap {
+    from {
+      opacity: 0;
+      transform: translateY(28px) rotate(-1.6deg) scale(0.96);
+    }
+  }
+  .so-view__x {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    float: right;
+    padding: 6px 12px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--sk-on, #171310);
+    background: var(--sk-yolk, #f2c546);
+    border: 2px solid var(--sk-edge, var(--ink));
+    border-radius: 999px;
+    box-shadow: 2px 2px 0 var(--sk-drop, var(--ink));
+    cursor: pointer;
+  }
+  .so-view__post {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: start;
+  }
+  .so-view__post[hidden] {
+    display: none;
+  }
+  .so-view__media {
+    display: grid;
+    gap: 22px;
+  }
+  .so-view__sheet {
+    position: relative;
+    margin: 0;
+  }
+  .so-view__sheet img,
+  .so-view__sheet video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2.5px solid var(--sk-edge, var(--ink));
+    border-radius: 12px;
+    box-shadow: 6px 6px 0 var(--sk-drop, var(--ink));
+    background: var(--bg);
+  }
+  .so-view__sheet figcaption {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .so-view__tape {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    z-index: 1;
+    width: 120px;
+    height: 28px;
+    background: color-mix(in srgb, var(--sk-yolk, #f2c546) 82%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--sk-edge, #171310) 40%, transparent);
+    transform: translateX(-50%) rotate(-4deg);
+  }
+  .so-view__text {
+    position: sticky;
+    top: 48px;
+    padding-top: 8px;
+  }
+  .so-view__no,
+  .so-view__kind {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .so-view__t {
+    margin: 14px 0 6px;
+    font-family: var(--font-black);
+    font-size: clamp(32px, 4.4vw, 60px);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+  }
+  .so-view__d {
+    margin-top: 22px;
+    max-width: 36ch;
+    font-size: 16px;
+    line-height: 1.75;
+  }
+  .so-view__nav {
+    display: flex;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .so-view__nav button {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    background: var(--bg);
+    border: 2px solid var(--sk-edge, var(--ink));
+    border-radius: 999px;
+    box-shadow: 2px 2px 0 var(--sk-drop, var(--ink));
+    cursor: pointer;
+    transition: transform 0.2s var(--ease);
+  }
+  .so-view__nav button:hover {
+    transform: translate(-1px, -1px);
+  }
+  @media (max-width: 760px) {
+    .so-view {
+      padding: 16px;
+    }
+    .so-view__post {
+      grid-template-columns: 1fr;
+    }
+    .so-view__text {
+      position: static;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .so-dot {
+    .so-view[open] {
       animation: none;
     }
   }
 </style>
+
+<script>
+  function initSocialView() {
+    const dlg = document.querySelector<HTMLDialogElement>('[data-so-view]');
+    if (!dlg || dlg.dataset.bound) return;
+    dlg.dataset.bound = '1';
+    const posts = [...dlg.querySelectorAll<HTMLElement>('[data-so-post]')];
+    let at = 0;
+    let opener: HTMLElement | null = null;
+    const show = (i: number) => {
+      at = (i + posts.length) % posts.length;
+      posts.forEach((p, k) => (p.hidden = k !== at));
+      dlg.scrollTop = 0;
+      posts.forEach((p, k) => k !== at && p.querySelectorAll('video').forEach((v) => v.pause()));
+    };
+    const ac = new AbortController();
+    const sig = { signal: ac.signal };
+    document.querySelectorAll<HTMLElement>('[data-so-open]').forEach((b) =>
+      b.addEventListener('click', () => {
+        opener = b;
+        show(Number(b.dataset.soOpen));
+        dlg.showModal();
+      }, sig),
+    );
+    dlg.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === dlg || t.closest('[data-so-close]')) dlg.close();
+      const step = t.closest<HTMLElement>('[data-so-step]');
+      if (step) show(at + Number(step.dataset.soStep));
+    }, sig);
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(at + 1);
+      if (e.key === 'ArrowLeft') show(at - 1);
+    }, sig);
+    dlg.addEventListener('close', () => {
+      dlg.querySelectorAll('video').forEach((v) => v.pause());
+      opener?.focus();
+    }, sig);
+    document.addEventListener('astro:before-swap', () => {
+      if (dlg.open) dlg.close();
+      ac.abort();
+    }, { once: true });
+  }
+  initSocialView();
+  document.addEventListener('astro:page-load', initSocialView);
+</script>

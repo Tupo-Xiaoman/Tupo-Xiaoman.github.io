@@ -22,8 +22,26 @@ import Base from '../../layouts/Base.astro';
       </p>
     </div>
 
+    <div class="tl-tabs" role="tablist" aria-label="切换作品" data-tl-tabs>
+      <button class="tl-tab is-on" type="button" role="tab" id="tab-assets" aria-controls="assets-gallery" aria-selected="true" data-tab="assets-gallery">
+        <span class="tl-tab__no mono">01</span>
+        <span class="tl-tab__name">Assets Gallery</span>
+        <span class="tl-tab__cn">侧栏素材库</span>
+        <span class="tl-tab__meta mono">PLUGIN · v1.0.0</span>
+        <span class="tl-tab__thumb" aria-hidden="true"><img src="/images/tools/assets-gallery-design.webp" alt="" loading="eager" decoding="async" /></span>
+      </button>
+      <button class="tl-tab" type="button" role="tab" id="tab-skin" aria-controls="paper-ink" aria-selected="false" tabindex="-1" data-tab="paper-ink">
+        <span class="tl-tab__no mono">02</span>
+        <span class="tl-tab__name">Paper &amp; Ink</span>
+        <span class="tl-tab__cn">纸墨皮肤</span>
+        <span class="tl-tab__meta mono">SKIN · 本机自用</span>
+        <span class="tl-tab__thumb" aria-hidden="true"><img src="/images/tools/orca-skin-design.webp" alt="" loading="eager" decoding="async" /></span>
+      </button>
+      <span class="tl-tabs__ink" aria-hidden="true"></span>
+    </div>
+
     <!-- 01 · Assets Gallery -->
-    <article class="tl-piece">
+    <article class="tl-piece" id="assets-gallery" role="tabpanel" aria-labelledby="tab-assets" data-panel>
       <div class="tl-piece__bar mono">
         <span class="tl-no">01</span>
         <span>ORCA PLUGIN · 插件</span>
@@ -65,7 +83,7 @@ import Base from '../../layouts/Base.astro';
     </article>
 
     <!-- 02 · Paper & Ink -->
-    <article class="tl-piece">
+    <article class="tl-piece" id="paper-ink" role="tabpanel" aria-labelledby="tab-skin" data-panel hidden>
       <div class="tl-piece__bar mono">
         <span class="tl-no">02</span>
         <span>ORCA SKIN · 皮肤</span>
@@ -121,6 +139,49 @@ import Base from '../../layouts/Base.astro';
   </section>
 
   <script>
+    // 顶部两张标签：点哪个看哪个，地址栏 #assets-gallery / #paper-ink 可直达
+    function initToolTabs() {
+      const bar = document.querySelector<HTMLElement>('[data-tl-tabs]');
+      if (!bar || bar.dataset.bound) return;
+      bar.dataset.bound = '1';
+      const tabs = [...bar.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+      const show = (id: string, focus = false, push = true) => {
+        const tab = tabs.find((t) => t.dataset.tab === id);
+        if (!tab) return;
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.classList.toggle('is-on', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          const panel = document.getElementById(t.dataset.tab!);
+          if (panel) panel.hidden = !on;
+        });
+        bar.style.setProperty('--at', String(tabs.indexOf(tab)));
+        if (focus) tab.focus();
+        if (push) history.replaceState(history.state, '', `#${id}`);
+      };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => show(t.dataset.tab!));
+        t.addEventListener('keydown', (e) => {
+          const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          show(tabs[(i + d + tabs.length) % tabs.length].dataset.tab!, true);
+        });
+      });
+      const fromHash = () => {
+        const want = location.hash.slice(1);
+        if (want && tabs.some((t) => t.dataset.tab === want)) show(want, false, false);
+      };
+      fromHash();
+      window.addEventListener('hashchange', fromHash);
+      document.addEventListener('astro:before-swap', () => window.removeEventListener('hashchange', fromHash), { once: true });
+    }
+    document.addEventListener('astro:page-load', initToolTabs);
+    initToolTabs();
+  </script>
+
+  <script>
     // 前后对比线：监听都挂在本页元素上，换页随 DOM 一起释放
     function initToolCompare() {
       const wrap = document.querySelector<HTMLElement>('[data-tl-compare]');
@@ -161,6 +222,154 @@ import Base from '../../layouts/Base.astro';
 </Base>
 
 <style>
+  /* ---------- 顶部切换：两张大标签，蓝线跟着滑 ---------- */
+  .tl-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    --at: 0;
+  }
+  .tl-tab {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'no name thumb' 'no cn thumb' 'no meta thumb';
+    align-items: center;
+    column-gap: 18px;
+    row-gap: 4px;
+    padding: 22px 20px 22px 0;
+    background: none;
+    border: 0;
+    color: var(--gray);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: color 0.4s var(--ease);
+  }
+  .tl-tab + .tl-tab {
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+  .tl-tab__no {
+    grid-area: no;
+    align-self: start;
+    padding-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+  .tl-tab__name {
+    grid-area: name;
+    font-family: var(--font-black);
+    font-size: clamp(26px, 3.4vw, 50px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .tl-tab__cn {
+    grid-area: cn;
+    font-size: 13px;
+  }
+  .tl-tab__meta {
+    grid-area: meta;
+    margin-top: 6px;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+  }
+  .tl-tab__thumb {
+    grid-area: thumb;
+    width: clamp(96px, 12vw, 180px);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    opacity: 0.35;
+    filter: grayscale(1);
+    transition: opacity 0.5s var(--ease), filter 0.5s var(--ease), transform 0.5s var(--ease);
+  }
+  .tl-tab__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tl-tab.is-on {
+    color: var(--ink);
+  }
+  .tl-tab.is-on .tl-tab__no {
+    color: var(--accent);
+  }
+  .tl-tab.is-on .tl-tab__thumb {
+    opacity: 1;
+    filter: none;
+  }
+  @media (hover: hover) {
+    .tl-tab:not(.is-on):hover {
+      color: var(--ink-2);
+    }
+    .tl-tab:not(.is-on):hover .tl-tab__thumb {
+      opacity: 0.7;
+      transform: translateY(-3px);
+    }
+  }
+  .tl-tab:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  .tl-tabs__ink {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 50%;
+    height: 2px;
+    background: var(--accent);
+    transform: translateX(calc(var(--at) * 100%));
+    transition: transform 0.55s var(--ease);
+  }
+  /* 标签上已经写了大名字，面板里不再重复，只留那一句 */
+  .tl-piece[data-panel] .tl-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tl-piece[data-panel] {
+    padding-top: clamp(28px, 3.6vw, 52px);
+  }
+  /* 换标签时新内容从下面浮上来 */
+  .tl-piece[data-panel]:not([hidden]) {
+    animation: tl-in 0.55s var(--ease) both;
+  }
+  @keyframes tl-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @media (max-width: 760px) {
+    .tl-tab {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'thumb' 'no' 'name' 'cn' 'meta';
+      padding: 16px 12px 16px 0;
+    }
+    .tl-tab + .tl-tab {
+      padding-left: 12px;
+    }
+    .tl-tab__thumb {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    .tl-tab__no {
+      padding-top: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tl-piece[data-panel]:not([hidden]) {
+      animation: none;
+    }
+    .tl-tabs__ink {
+      transition: none;
+    }
+  }
   .tl {
     padding: 0 var(--pad) clamp(48px, 7vw, 96px);
   }

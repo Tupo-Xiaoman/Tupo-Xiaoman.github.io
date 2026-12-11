@@ -1,4 +1,6 @@
 ---
+// 拼贴风已是默认且唯一的风格，印章开关先收起（setSkin/initSkinToggle 仍留在 Base.astro 备用）
+const SHOW_SKIN_TOGGLE = false;
 const links = [
   { href: '/work/', label: 'Work', cn: '作品' },
   { href: '/about/', label: 'About', cn: '关于' },
@@ -19,7 +21,17 @@ const path = Astro.url.pathname;
           </a>
         ))
       }
-      <button class="theme-tog" type="button" data-theme-toggle aria-pressed="false" aria-label="切换配色：负片（暗）/ 正片（米白）" data-cursor="hover">
+      {SHOW_SKIN_TOGGLE && (
+        <button class="skin-tog" type="button" data-skin-toggle aria-pressed="false" aria-label="切换拼贴皮肤（Neo-Brutal）" title="拼贴皮肤" data-cursor="hover">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><path id="skin-ring-path" d="M50,50 m-35,0 a35,35 0 1,1 70,0 a35,35 0 1,1 -70,0" /></defs>
+            <circle class="skin-tog__ring" cx="50" cy="50" r="47" />
+            <text><textPath href="#skin-ring-path" textLength="218">TUPO ✦ NEO-BRUTAL ✦ XIAOMAN ✦</textPath></text>
+          </svg>
+          <span class="skin-tog__dot" aria-hidden="true"></span>
+        </button>
+      )}
+      <button class="theme-tog" type="button" data-theme-toggle aria-pressed="false" aria-label="切换明暗：深色 / 牛皮纸" data-cursor="hover">
         <span class="theme-tog__track" aria-hidden="true"><span class="theme-tog__knob"></span></span>
         <span class="theme-tog__label" aria-hidden="true"><span class="theme-tog__neg">NEG</span><span class="theme-tog__pos">POS</span></span>
       </button>
