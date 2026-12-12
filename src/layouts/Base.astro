@@ -19,38 +19,48 @@ interface Props {
 
 const {
   title = 'Tupo_小满 — 短片 · 游戏 · 特效',
-  description = '苏州 · 数字媒体技术。短片、虚幻引擎场景与三维特效。',
+  description = 'Tupo_小满：用 AI 做内容、工具和短片，Build in Public。抖音独家签约作者，4 万粉丝。',
   bare = false,
   footerFill = false,
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-skin="brutal" data-theme="paper">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#e9e1cf" data-theme-color />
+    <meta name="theme-color" content="#0c0c0c" data-theme-color />
     <!-- 正片/负片：在首帧绘制前就套上记住的配色，避免闪一下黑；
          ClientRouter 换页会换掉 <html> 的属性，所以在 before-swap 时把配色带过去 -->
     <script is:inline>
       (() => {
         const root = document.documentElement;
-        const apply = (doc, t) => {
-          if (t === 'ink') delete doc.documentElement.dataset.theme;
-          else doc.documentElement.dataset.theme = 'paper';
-          doc.querySelector('[data-theme-color]')?.setAttribute('content', t === 'ink' ? '#16120e' : '#e9e1cf');
+        // 默认是黑蓝（负片）；拼贴风（Neo-Brutal）是页头那枚印章切出来的第二套，记在 tupo.skin。
+        // 明暗记在 tupo.theme。两根轴都要在首帧前挂上、换页时带过去。
+        const colour = (doc) => {
+          const r = doc.documentElement;
+          const c = r.dataset.skin === 'brutal' ? (r.dataset.theme === 'paper' ? '#e9e1cf' : '#16120e') : r.dataset.theme === 'paper' ? '#f3efe7' : '#0c0c0c';
+          doc.querySelector('[data-theme-color]')?.setAttribute('content', c);
         };
-        // 拼贴风（Neo-Brutal）现在是全站唯一的风格，直接写在 <html> 上；
-        // 旧的黑蓝配色先收起来。明暗只在拼贴风里切：默认牛皮纸（亮），记在 tupo.mode。
+        const apply = (doc, t, k) => {
+          if (t === 'paper') doc.documentElement.dataset.theme = 'paper';
+          else delete doc.documentElement.dataset.theme;
+          if (k === 'brutal') doc.documentElement.dataset.skin = 'brutal';
+          else delete doc.documentElement.dataset.skin;
+          colour(doc);
+        };
         let t = null;
-        try { t = localStorage.getItem('tupo.mode'); } catch {}
-        apply(document, t);
+        let k = null;
+        try {
+          t = localStorage.getItem('tupo.theme');
+          k = localStorage.getItem('tupo.skin');
+        } catch {}
+        apply(document, t, k);
         document.addEventListener('astro:before-swap', (e) => {
-          apply(e.newDocument, root.dataset.theme === 'paper' ? 'paper' : 'ink');
-          e.newDocument.documentElement.dataset.skin = 'brutal';
+          apply(e.newDocument, root.dataset.theme || 'ink', root.dataset.skin || '');
         });
       })();
     </script>
@@ -104,7 +114,7 @@ const {
           <ul class="veil__cmd-list">
             <li class="veil__cmd-hit"><i class="veil__cmd-hl"></i><span>OPEN</span><b data-veil-cmdhit>Tools</b><kbd>↵</kbd></li>
             <li><span>PLUGIN</span><b>Assets Gallery</b></li>
-            <li><span>SKIN</span><b>Paper &amp; Ink</b></li>
+            <li><span>SKIN</span><b>Tupo-Neo-Brutal</b></li>
           </ul>
         </div>
         <span class="veil__cmd-fill"></span>
@@ -153,6 +163,7 @@ const {
       import Lenis from 'lenis';
       import { initStarPlates, updateStarPlates, destroyStarPlates, moveStarPlates } from '../components/star-plate.js';
       import { initRouteTransition } from '../scripts/route-transition.js';
+      import { initDesk, updateDesk, resetDesk } from '../scripts/desk.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // 部分安卓 WebView（含微信）不一定报 hover:none，所以再看主指针是否粗糙、UA 是否移动端。
@@ -222,6 +233,7 @@ const {
         }
         updateField();
         updateFills();
+        updateDesk();
         if (cursorEl) {
           cx += (pointer.x - cx) * 0.15;
           cy += (pointer.y - cy) * 0.15;
@@ -480,8 +492,9 @@ const {
         const root = document.documentElement;
         if (next === 'paper') root.dataset.theme = 'paper';
         else delete root.dataset.theme;
-        try { localStorage.setItem('tupo.mode', next); } catch {}
-        document.querySelector('[data-theme-color]')?.setAttribute('content', next === 'paper' ? '#e9e1cf' : '#16120e');
+        try { localStorage.setItem('tupo.theme', next); } catch {}
+        const skin = root.dataset.skin === 'brutal';
+        document.querySelector('[data-theme-color]')?.setAttribute('content', skin ? (next === 'paper' ? '#e9e1cf' : '#16120e') : next === 'paper' ? '#f3efe7' : '#0c0c0c');
         document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(next === 'paper')));
       }
 
@@ -548,7 +561,7 @@ const {
         if (w.__stampBound || isTouch) return;
         w.__stampBound = true;
         const SKIP =
-          'a, button, input, textarea, select, label, summary, video, img, canvas, svg, dialog, [data-cursor], [data-physics], [data-void], [contenteditable]';
+          'a, button, input, textarea, select, label, summary, video, img, canvas, svg, dialog, [data-cursor], [data-physics], [data-void], [contenteditable], .dh-cam__stage, .dh-box__table, .dh-drw__stage, .dh-stp__stage, .desk__item';
         const live: HTMLElement[] = [];
         document.addEventListener('click', (e) => {
           if (e.button !== 0 || reduceMotion || document.documentElement.dataset.skin !== 'brutal') return;
@@ -1632,6 +1645,7 @@ const {
         initThemeToggle();
         initSkinToggle();
         initStamp();
+        initDesk(pointer);
         initMagnetic();
         bootMono();
         initFilmProgress();
@@ -1657,6 +1671,7 @@ const {
       // 页面切换前先把遮罩动画复位，让新页面重新播放
       document.addEventListener('astro:before-swap', () => {
         destroyStarPlates();
+        resetDesk();
         updatePracticePeek = () => {};
         updateWordmark = () => {};
         updatePlay = () => {};

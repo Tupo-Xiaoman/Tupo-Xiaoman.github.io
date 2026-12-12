@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 
 <Base
   title="Tools — Tupo_小满"
-  description="Two things made for Orca in two days: Assets Gallery, a sidebar for project files and AI images, and Paper & Ink, a cream-paper skin."
+  description="Two things made for Orca: Assets Gallery, a sidebar for project files and AI images, and Tupo-Neo-Brutal, a neo-brutalist scrapbook skin."
 >
   <section class="tl">
     <header class="tl-head mono">
@@ -14,10 +14,10 @@ import Base from '../../layouts/Base.astro';
     </header>
 
     <div class="tl-intro">
-      <p class="mono tl-kicker">Orca · 2026.12.07 — 12.08</p>
+      <p class="mono tl-kicker">Orca · 2026.12.07 — 12.10</p>
       <h1 class="tl-title">Toolmaking</h1>
       <p class="tl-sub">
-        两天，给自己每天用的 Orca 做了两样东西：一个侧栏素材库插件，一层纸墨皮肤。
+        给自己每天用的 Orca 做了两样东西：一个侧栏素材库插件，一套新粗野主义 × 手帐拼贴的皮肤。
         <span class="cn">先做给自己用，用顺了再拿出来。</span>
       </p>
     </div>
@@ -30,12 +30,12 @@ import Base from '../../layouts/Base.astro';
         <span class="tl-tab__meta mono">PLUGIN · v1.0.0</span>
         <span class="tl-tab__thumb" aria-hidden="true"><img src="/images/tools/assets-gallery-design.webp" alt="" loading="eager" decoding="async" /></span>
       </button>
-      <button class="tl-tab" type="button" role="tab" id="tab-skin" aria-controls="paper-ink" aria-selected="false" tabindex="-1" data-tab="paper-ink">
+      <button class="tl-tab" type="button" role="tab" id="tab-skin" aria-controls="neo-brutal" aria-selected="false" tabindex="-1" data-tab="neo-brutal">
         <span class="tl-tab__no mono">02</span>
-        <span class="tl-tab__name">Paper &amp; Ink</span>
-        <span class="tl-tab__cn">纸墨皮肤</span>
+        <span class="tl-tab__name">Tupo-Neo-Brutal</span>
+        <span class="tl-tab__cn">Orca 皮肤</span>
         <span class="tl-tab__meta mono">SKIN · 本机自用</span>
-        <span class="tl-tab__thumb" aria-hidden="true"><img src="/images/tools/orca-skin-design.webp" alt="" loading="eager" decoding="async" /></span>
+        <span class="tl-tab__thumb" aria-hidden="true"><img src="/images/tools/neo-brutal-showcase.webp" alt="" loading="eager" decoding="async" /></span>
       </button>
       <span class="tl-tabs__ink" aria-hidden="true"></span>
     </div>
@@ -82,41 +82,34 @@ import Base from '../../layouts/Base.astro';
       </div>
     </article>
 
-    <!-- 02 · Paper & Ink -->
-    <article class="tl-piece" id="paper-ink" role="tabpanel" aria-labelledby="tab-skin" data-panel hidden>
+    <!-- 02 · Tupo-Neo-Brutal -->
+    <article class="tl-piece" id="neo-brutal" role="tabpanel" aria-labelledby="tab-skin" data-panel hidden>
       <div class="tl-piece__bar mono">
         <span class="tl-no">02</span>
         <span>ORCA SKIN · 皮肤</span>
-        <span>2026.12.08 · 本机自用</span>
+        <span>2026.12.10 · 本机自用</span>
       </div>
-      <h2 class="tl-name">Paper &amp; Ink <span class="cn cn--inline">纸墨皮肤</span></h2>
-      <p class="tl-line">奶油纸、墨线、硬投影，黄只标「当前」。</p>
+      <h2 class="tl-name">Tupo-Neo-Brutal <span class="cn cn--inline">Orca 皮肤</span></h2>
+      <p class="tl-line">新粗野主义 × 手帐拼贴：把代码工作台做成一张贴满胶带的裁切垫。</p>
 
       <figure class="tl-plate" data-reveal>
-        <img src="/images/tools/orca-skin-design.webp" alt="Orca 纸墨皮肤设计稿" width="1280" height="720" loading="lazy" decoding="async" />
-        <figcaption class="mono">PLATE 02 · 设计稿 · AI 出图，小字不是真实界面</figcaption>
+        <img src="/images/tools/neo-brutal-showcase.webp" alt="Tupo-Neo-Brutal 皮肤展示图：浅色、深色和插件面板" width="1600" height="1000" loading="lazy" decoding="async" />
+        <figcaption class="mono">PLATE 02 · 展示图 · 示例内容，不是真实对话</figcaption>
       </figure>
 
-      <p class="mono tl-hint">← 拖动中间那条线：左边默认 Orca，右边装上皮肤 →</p>
-      <div class="tl-compare" data-tl-compare>
-        <figure class="tl-compare__side">
-          <img src="/images/tools/orca-skin-before.webp" alt="默认的 Orca 界面" width="1600" height="902" loading="lazy" decoding="async" />
-          <figcaption class="mono">BEFORE · 默认</figcaption>
-        </figure>
-        <figure class="tl-compare__side tl-compare__side--top">
-          <img src="/images/tools/orca-skin-after.webp" alt="装上纸墨皮肤的 Orca 界面" width="1600" height="902" loading="lazy" decoding="async" />
-          <figcaption class="mono">AFTER · 纸墨</figcaption>
-        </figure>
-        <span class="tl-compare__line" aria-hidden="true"><i></i></span>
-      </div>
-
-      <div class="tl-split tl-split--text">
-        <ol class="tl-points">
-          <li><span class="mono">01</span><p><b>改过两版</b>先把侧栏每一行都画成卡，挤；后来只让整块工作区成卡。对话区先铺纯白，发空发亮；后来改回暖纸色，白只留给小卡片和输入框。</p></li>
-          <li><span class="mono">02</span><p><b>越大的面，线越粗、影越远</b>按钮 2px 线、2px 硬影，按下影子收到 0 并位移；卡片 2.5px 线、4px 硬影，钉在纸上。</p></li>
-          <li><span class="mono">03</span><p><b>字节数不能变</b>Electron 按 asar 头记的长度读样式表，末尾追加会被截掉。改成把开头一段注释换成等长的 @import，一键还原。</p></li>
-        </ol>
+      <div class="tl-split">
+        <div class="tl-shots tl-shots--one" data-reveal>
+          <figure>
+            <img src="/images/tools/neo-brutal-orca.webp" alt="装上 Tupo-Neo-Brutal 皮肤的 Orca 实机界面" width="1056" height="830" loading="lazy" decoding="async" />
+            <figcaption class="mono">实机 · 浅色</figcaption>
+          </figure>
+        </div>
         <div class="tl-notes">
+          <ol class="tl-points">
+            <li><span class="mono">01</span><p><b>桌面是一张裁切垫</b>牛皮纸底、点阵和大格，顶上和左边各一把刻度尺；对话是压在垫子上的一张纸，墨边、大圆角、硬投影。</p></li>
+            <li><span class="mono">02</span><p><b>卡片底下垫一张歪着的彩纸</b>代替黑色硬投影，这是这套皮肤的记号。用户消息是便利贴，思考过程是标签贴，工具名是蓝色小标签。</p></li>
+            <li><span class="mono">03</span><p><b>字节数不能变</b>Electron 按 asar 头记的长度读样式表，末尾追加会被截掉。改成把开头一段注释换成等长的 @import，一键还原。</p></li>
+          </ol>
           <ul class="tl-swatches mono" aria-label="配色">
             <li><i style="background:#171310"></i>墨 #171310</li>
             <li><i style="background:#f1eee5"></i>纸 #F1EEE5</li>
@@ -124,7 +117,7 @@ import Base from '../../layouts/Base.astro';
             <li><i style="background:#c7352b"></i>砖红 #C7352B</li>
           </ul>
           <dl class="tl-facts">
-            <div><dt class="mono">Form</dt><dd>一份 CSS + 挂载 / 还原两个 PowerShell 脚本</dd></div>
+            <div><dt class="mono">Form</dt><dd>一份 CSS + 挂载 / 还原两个 PowerShell 脚本，深浅双主题</dd></div>
             <div><dt class="mono">Status</dt><dd>本机自用，没有发布主题包</dd></div>
           </dl>
           <a class="mono tl-more" href="/work/orca-skin/" data-cursor="hover">Case notes · 完整说明 →</a>
@@ -139,7 +132,7 @@ import Base from '../../layouts/Base.astro';
   </section>
 
   <script>
-    // 顶部两张标签：点哪个看哪个，地址栏 #assets-gallery / #paper-ink 可直达
+    // 顶部两张标签：点哪个看哪个，地址栏 #assets-gallery / #neo-brutal 可直达
     function initToolTabs() {
       const bar = document.querySelector<HTMLElement>('[data-tl-tabs]');
       if (!bar || bar.dataset.bound) return;
@@ -501,6 +494,13 @@ import Base from '../../layouts/Base.astro';
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+  .tl-shots--one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tl-shots--one img {
+    aspect-ratio: 1056 / 830;
+    max-height: none;
   }
   .tl-shots figure {
     margin: 0;

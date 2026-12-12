@@ -33,8 +33,8 @@ for (const c of categories) {
   CAT[c.slug] = c;
 }
 // 和 skin-brutal.css 里目录卡垫纸的顺序一致：天蓝 / 粉 / 薄荷 / 黄
-const PAPERS = ['var(--sk-sky)', 'var(--sk-blush)', 'var(--sk-mint)', 'var(--sk-yolk)'];
-const PAPER_OF = { '/': 'var(--sk-yolk)', '/about/': 'var(--sk-mint)', '/contact/': 'var(--sk-blush)', '/work/': 'var(--sk-yolk)' };
+const PAPERS = ['var(--sk-sky)', 'var(--sk-yolk)'];
+const PAPER_OF = { '/': 'var(--sk-yolk)', '/about/': 'var(--sk-sky)', '/contact/': 'var(--sk-yolk)', '/work/': 'var(--sk-yolk)' };
 categories
   .filter((c) => !c.hidden)
   .forEach((c, i) => (PAPER_OF[`/work/${c.slug}/`] = PAPERS[i % PAPERS.length]));

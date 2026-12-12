@@ -479,9 +479,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
     overflow: auto;
     color: var(--ink);
     background: var(--bg-deep);
-    border: 2.5px solid var(--sk-edge, var(--ink));
+    border: 2.5px solid var(--sk-edge, var(--line));
     border-radius: 18px;
-    box-shadow: 10px 10px 0 var(--sk-drop, var(--ink));
+    box-shadow: 10px 10px 0 var(--sk-drop, transparent);
     overscroll-behavior: contain;
   }
   .so-view::backdrop {
@@ -505,11 +505,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
     padding: 6px 12px;
     font-size: 11px;
     letter-spacing: 0.14em;
-    color: var(--sk-on, #171310);
-    background: var(--sk-yolk, #f2c546);
-    border: 2px solid var(--sk-edge, var(--ink));
+    color: var(--sk-on, #fff);
+    background: var(--sk-yolk, var(--accent));
+    border: 2px solid var(--sk-edge, var(--line));
     border-radius: 999px;
-    box-shadow: 2px 2px 0 var(--sk-drop, var(--ink));
+    box-shadow: 2px 2px 0 var(--sk-drop, transparent);
     cursor: pointer;
   }
   .so-view__post {
@@ -534,9 +534,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
     display: block;
     width: 100%;
     height: auto;
-    border: 2.5px solid var(--sk-edge, var(--ink));
+    border: 2.5px solid var(--sk-edge, var(--line));
     border-radius: 12px;
-    box-shadow: 6px 6px 0 var(--sk-drop, var(--ink));
+    box-shadow: 6px 6px 0 var(--sk-drop, transparent);
     background: var(--bg);
   }
   .so-view__sheet figcaption {
@@ -551,8 +551,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
     z-index: 1;
     width: 120px;
     height: 28px;
-    background: color-mix(in srgb, var(--sk-yolk, #f2c546) 82%, transparent);
-    border: 1.5px solid color-mix(in srgb, var(--sk-edge, #171310) 40%, transparent);
+    background: color-mix(in srgb, var(--sk-yolk, var(--accent)) 82%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--sk-edge, #fff) 40%, transparent);
     transform: translateX(-50%) rotate(-4deg);
   }
   .so-view__text {
@@ -592,9 +592,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
     letter-spacing: 0.14em;
     color: var(--ink);
     background: var(--bg);
-    border: 2px solid var(--sk-edge, var(--ink));
+    border: 2px solid var(--sk-edge, var(--line));
     border-radius: 999px;
-    box-shadow: 2px 2px 0 var(--sk-drop, var(--ink));
+    box-shadow: 2px 2px 0 var(--sk-drop, transparent);
     cursor: pointer;
     transition: transform 0.2s var(--ease);
   }

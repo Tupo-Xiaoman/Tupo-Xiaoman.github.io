@@ -2,10 +2,17 @@
 import Base from '../../layouts/Base.astro';
 import GhostWord from '../../components/GhostWord.astro';
 import { categories } from '../../data/categories';
+import { overviewWorks } from '../../data/overview';
 
 const visible = categories.filter((c) => !c.hidden);
 const total = visible.reduce((n, c) => n + c.count, 0);
 const openable = visible.filter((c) => c.status === 'open').length;
+
+// 总览：在四列（手机两列）里按这个顺序跳着放；彩纸颜色和目录卡、切页拍纸一致
+const COL4 = [3, 1, 4, 2];
+const COL2 = [2, 1];
+const PAPERS = ['var(--sk-sky)', 'var(--sk-yolk)'];
+const paperOf = Object.fromEntries(visible.map((c, i) => [c.slug, PAPERS[i % PAPERS.length]]));
 ---
 
 <Base
@@ -50,4 +57,227 @@ const openable = visible.filter((c) => c.status === 'open').length;
       }
     </nav>
   </section>
+
+  <section class="ov" aria-labelledby="ov-title">
+    <div class="ov-head wrap mono">
+      <h2 id="ov-title" class="ov-head__t">All works <span>/ 总览</span></h2>
+      <span>{overviewWorks.length} pieces · 2026 ~ now</span>
+    </div>
+    <ol class="ov-sheet">
+      {
+        overviewWorks.map((w, i) => (
+          <li class="ov-row" style={`--c4:${COL4[i % 4]};--c2:${COL2[i % 2]};--paper:${paperOf[w.cat] ?? 'var(--sk-yolk)'};--tilt:${i % 2 ? 1.2 : -1.4}deg`}>
+            <a class="ov-card" href={w.href} data-cursor="hover" data-reveal aria-label={`${w.title} · ${w.kind}`}>
+              <span class="ov-card__bar mono">
+                <span class="ov-card__t">{w.title}</span>
+                <span class="ov-card__k">{w.kind}</span>
+              </span>
+              <span class="ov-card__face">
+                <img class="ov-cover ov-cover--tech" src={`/images/overview/${w.cover}-tech.webp`} alt="" width="800" height="800" loading="lazy" decoding="async" />
+                <img class="ov-cover ov-cover--collage" src={`/images/overview/${w.cover}-collage.webp`} alt="" width="800" height="800" loading="lazy" decoding="async" />
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
 </Base>
+
+<style>
+  /* ---------- 总览：方格纸上每行一件，四列里跳着放 ---------- */
+  .ov {
+    --ov-line: color-mix(in srgb, var(--ink) 16%, transparent);
+    padding-bottom: clamp(64px, 10vw, 160px);
+  }
+  .ov-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+  .ov-head__t {
+    margin: 0;
+    font: inherit;
+    color: var(--ink);
+  }
+  .ov-head__t span {
+    color: var(--gray);
+  }
+  .ov-sheet {
+    list-style: none;
+    margin: 0 clamp(8px, 1vw, 16px);
+    padding: 0;
+    border-top: 2px solid var(--sk-edge, var(--line));
+    border-right: 1px solid var(--ov-line);
+  }
+  .ov-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: linear-gradient(90deg, var(--ov-line) 1px, transparent 1px) 0 0 / 25% 100%;
+    border-bottom: 1px solid var(--ov-line);
+  }
+  .ov-card {
+    grid-column: var(--c4);
+    display: block;
+    padding: 0 clamp(12px, 1.3vw, 20px) clamp(20px, 2vw, 30px);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .ov-card__bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ov-card__t {
+    padding: 1px 4px;
+    margin-left: -4px;
+    color: var(--ink);
+    transition: background-color 0.2s;
+  }
+  .ov-card__k {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--gray);
+  }
+  /* 卡面：两套封面各一张，只显示当前皮肤那张（另一张 display:none，懒加载不会去下） */
+  .ov-card__face {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    isolation: isolate;
+  }
+  .ov-cover {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ov-cover--collage {
+    display: none;
+  }
+  :global(html[data-skin='brutal']) .ov-cover--tech {
+    display: none;
+  }
+  :global(html[data-skin='brutal']) .ov-cover--collage {
+    display: block;
+  }
+
+  /* —— 黑蓝：技术风。细线框 + 四角取景标，悬停时取景标收紧、框线变蓝 —— */
+  .ov-card__face {
+    outline: 1px solid var(--line);
+  }
+  .ov-card__face::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    z-index: 2;
+    pointer-events: none;
+    --b: color-mix(in srgb, var(--ink) 55%, transparent);
+    background:
+      linear-gradient(var(--b), var(--b)) 0 0 / 14px 1px,
+      linear-gradient(var(--b), var(--b)) 0 0 / 1px 14px,
+      linear-gradient(var(--b), var(--b)) 100% 0 / 14px 1px,
+      linear-gradient(var(--b), var(--b)) 100% 0 / 1px 14px,
+      linear-gradient(var(--b), var(--b)) 0 100% / 14px 1px,
+      linear-gradient(var(--b), var(--b)) 0 100% / 1px 14px,
+      linear-gradient(var(--b), var(--b)) 100% 100% / 14px 1px,
+      linear-gradient(var(--b), var(--b)) 100% 100% / 1px 14px;
+    background-repeat: no-repeat;
+    transition: transform 0.35s var(--ease), opacity 0.35s var(--ease);
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  .ov-cover {
+    transition: filter 0.35s var(--ease);
+  }
+  @media (hover: hover) {
+    .ov-card:hover .ov-card__face::before {
+      opacity: 1;
+      transform: none;
+    }
+    .ov-card:hover .ov-card__face {
+      outline-color: var(--accent);
+    }
+    .ov-card:hover .ov-card__t {
+      color: #fff;
+      background: var(--accent);
+    }
+  }
+
+  /* —— 拼贴：粗墨边 + 圆角 + 底下垫一张歪着的彩纸，悬停时卡抬起、彩纸滑出来 —— */
+  :global(html[data-skin='brutal']) .ov-card__face {
+    outline: 0;
+    transition: translate 0.35s var(--sk-pop);
+  }
+  :global(html[data-skin='brutal']) .ov-card__face::before {
+    inset: 0;
+    z-index: -1;
+    opacity: 1;
+    background: var(--paper);
+    border: 2.5px solid var(--sk-edge);
+    border-radius: var(--sk-r);
+    transform: translate(7px, 7px) rotate(var(--tilt));
+    transition: transform 0.4s var(--sk-pop);
+  }
+  :global(html[data-skin='brutal']) .ov-cover {
+    border: 2.5px solid var(--sk-edge);
+    border-radius: var(--sk-r);
+  }
+  @media (hover: hover) {
+    :global(html[data-skin='brutal']) .ov-card:hover .ov-card__face {
+      translate: -4px -4px;
+    }
+    :global(html[data-skin='brutal']) .ov-card:hover .ov-card__face::before {
+      transform: translate(13px, 13px) rotate(calc(var(--tilt) * -1.6));
+    }
+    :global(html[data-skin='brutal']) .ov-card:hover .ov-card__t {
+      color: var(--sk-on);
+      background: var(--sk-yolk);
+    }
+  }
+  .ov-card:focus-visible {
+    outline: none;
+  }
+  .ov-card:focus-visible .ov-card__face {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  @media (max-width: 760px) {
+    .ov-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background-size: 50% 100%;
+    }
+    .ov-card {
+      grid-column: var(--c2);
+      padding: 0 10px 16px;
+    }
+    .ov-card__bar {
+      font-size: 9px;
+      letter-spacing: 0.08em;
+    }
+    .ov-card__k {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ov-card__face,
+    .ov-card__face::before,
+    .ov-cover {
+      transition: none !important;
+    }
+  }
+</style>

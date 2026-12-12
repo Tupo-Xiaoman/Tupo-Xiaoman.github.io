@@ -25,7 +25,7 @@ export const categories: Category[] = [
     cn: '工具与插件',
     count: 2,
     status: 'open',
-    blurb: '给 Orca 做的两样东西：侧栏素材库插件，和一层纸墨皮肤。',
+    blurb: '给 Orca 做的两样东西：侧栏素材库插件，和一套 Tupo-Neo-Brutal 拼贴皮肤。',
   },
   {
     no: '02',

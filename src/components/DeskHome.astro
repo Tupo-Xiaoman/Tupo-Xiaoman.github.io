@@ -1,0 +1,1568 @@
+---
+/**
+ * 拼贴风首页「小满的桌面」：一屏一件能上手玩的东西。只在 html[data-skin="brutal"] 下显示，
+ * 黑蓝首页不受影响（那时这一整块 display:none）。
+ *   01 胶片相机：把胶卷拖进相机 → 咔嚓吐出拍立得，慢慢显影；之后按快门还能再拍
+ *   02 看片灯箱：横着拖底片，一格一格看做过的东西（日期取自素材文件，不编）
+ *   03 卡片抽屉：点分类标签，那一类的卡片从盒子里扇形升起来
+ *   04 大印章：按住蓄力，满了「啪」地盖下去，蹦出关注卡
+ * 规矩：拖拽 / 蓄力都走 desk.js 的 holdPointer（挂在 Base.astro 已有的帧循环里），
+ *       不开新的 rAF、不加 pointermove；只动 transform / opacity / filter；减弱动态下直接到结果。
+ */
+import { overviewWorks } from '../data/overview';
+import { categories } from '../data/categories';
+
+const cats = categories.filter((c) => !c.hidden && c.status === 'open');
+const TAB_COLORS = ['var(--sk-sky)', 'var(--sk-yolk)'];
+const drawer = cats.map((c, i) => ({
+  ...c,
+  color: TAB_COLORS[i % TAB_COLORS.length],
+  works: overviewWorks.filter((w) => w.cat === c.slug).slice(0, 4),
+}));
+
+// 底片：只写真事。日期来自素材文件的修改时间
+const frames = [
+  { d: '2026.10.24', t: '不偏书签', k: '文创', img: '/images/identity/bupian-product.webp', href: '/work/graphic/#bupian' },
+  { d: '2026.10.28', t: '古诗海报《定风波》', k: '海报', img: '/images/poster/p09.webp', href: '/work/graphic/#posters' },
+  { d: '2026.10.28', t: 'AI 短片《苏轼》', k: 'AI 影像', img: '/images/film/su-shi.webp', href: '/work/film/' },
+  { d: '2026.11.13', t: '明序工作室 LUMIN', k: '字标', img: '/images/identity/lumin.webp', href: '/work/graphic/#identity' },
+  { d: '2026.11.13', t: '枕边气象站', k: '交互设计', img: '/images/ui/weather.webp', href: '/work/ui-weather-station/' },
+  { d: '2026.11.14', t: '《此心光明》王阳明', k: 'AI 影像', img: '/images/film/wangyangming.webp', href: '/work/ai-film-wangyangming/' },
+  { d: '2026.11.17', t: '无声桥', k: '交互设计', img: '/images/ui/bridge.webp', href: '/work/ui/' },
+  { d: '2026.11.18', t: '摸鱼接接乐', k: '网页小游戏', img: '/images/game/moyu.webp', href: '/work/game/' },
+  { d: '2026.11.22', t: 'MV《再等冬天》', k: 'AI 影像', img: '/images/film/mv-winter.webp', href: '/work/film/' },
+  { d: '2026.12.05', t: '南京 Grok Bot 线下见面会', k: 'X', img: '/images/social/x-agents.webp', href: '/work/social/' },
+  { d: '2026.12.07', t: 'Orca 侧栏素材库', k: '插件', img: '/images/tools/assets-gallery-design.webp', href: '/work/tools/#assets-gallery' },
+  { d: '2026.12.10', t: 'Tupo-Neo-Brutal 皮肤', k: 'Orca 皮肤', img: '/images/tools/neo-brutal-showcase.webp', href: '/work/tools/#neo-brutal' },
+  { d: '至今', t: '抖音 4.1 万粉丝 · 独家签约', k: '自媒体', img: '/images/social/creator.webp', href: '/work/social/' },
+];
+---
+
+<section class="dh" aria-label="小满的桌面">
+  <!-- 01 · 胶片相机 -->
+  <div class="dh-scene dh-cam" data-cam>
+    <div class="dh-cam__copy">
+      <p class="dh-k mono"><b>01</b> DESK · LOAD THE FILM <span>把胶卷拖进相机</span></p>
+      <h1 class="dh-cam__hi">
+        <span class="dh-cam__hello">你好，我是</span>
+        <span class="dh-cam__name">小满</span>
+        <span class="dh-cam__en mono">Tupo_Xiaoman</span>
+      </h1>
+      <p class="dh-cam__lede">用 AI 做内容、做工具、做短片，做到哪发到哪。抖音独家签约作者，4 万粉丝。</p>
+      <p class="dh-cam__tip mono" data-cam-tip>← 先把那卷胶卷拖进相机</p>
+    </div>
+
+    <div class="dh-cam__stage">
+      <div class="dh-cam__body" data-cam-body>
+        <span class="dh-cam__top" aria-hidden="true"><i class="dh-cam__dial"></i><i class="dh-cam__flash"></i></span>
+        <span class="dh-cam__brand mono" aria-hidden="true">TUPO ✦ 400</span>
+        <span class="dh-cam__lens" aria-hidden="true"><i></i></span>
+        <span class="dh-cam__count mono" data-cam-count aria-hidden="true">--</span>
+        <span class="dh-cam__slot" aria-hidden="true"></span>
+        <button class="dh-cam__shutter" type="button" data-cam-shutter aria-label="按快门" disabled></button>
+        <i class="dh-cam__blink" aria-hidden="true"></i>
+      </div>
+      <button class="dh-cam__roll" type="button" data-cam-roll aria-label="胶卷：拖进相机，或按回车装上">
+        <span class="dh-cam__roll-can"><b>TUPO</b><small>400 · 24</small></span>
+        <span class="dh-cam__roll-lip" aria-hidden="true"></span>
+      </button>
+      <div class="dh-cam__prints" data-cam-prints aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- 02 · 看片灯箱 -->
+  <div class="dh-scene dh-box" data-lightbox>
+    <p class="dh-k mono"><b>02</b> DESK · LIGHT BOX <span>横着拖底片，一格一格看</span></p>
+    <div class="dh-box__table">
+      <div class="dh-box__light" data-lb-light>
+        <div class="dh-box__strip" data-lb-strip>
+          {
+            frames.map((f, i) => (
+              <a class="dh-box__frame" href={f.href} data-lb-frame data-kind={f.k} draggable="false" aria-label={`${f.d} ${f.t}`}>
+                <span class="dh-box__no mono">{String(i + 1).padStart(2, '0')}A</span>
+                <img src={f.img} alt="" loading="lazy" decoding="async" draggable="false" />
+              </a>
+            ))
+          }
+        </div>
+        <span class="dh-box__loupe" aria-hidden="true"></span>
+      </div>
+      <div class="dh-box__read">
+        <button type="button" data-lb-prev aria-label="上一格">←</button>
+        <p aria-live="polite"><span class="mono" data-lb-date>{frames[0].d}</span><b data-lb-title>{frames[0].t}</b><small data-lb-kind>{frames[0].k}</small></p>
+        <button type="button" data-lb-next aria-label="下一格">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 · 卡片抽屉 -->
+  <div class="dh-scene dh-drw" data-drawer>
+    <p class="dh-k mono"><b>03</b> DESK · INDEX BOX <span>点一个标签，抽出那一类</span></p>
+    <div class="dh-drw__stage">
+      <div class="dh-drw__fans">
+        {
+          drawer.map((c, ci) => (
+            <div class="dh-drw__fan" data-fan={c.slug} data-open={ci === 0 ? 'true' : 'false'}>
+              {c.works.map((w, i) => (
+                <a
+                  class="dh-drw__card"
+                  href={w.href}
+                  style={`--i:${i - (c.works.length - 1) / 2};--n:${c.works.length}`}
+                  tabindex={ci === 0 ? undefined : -1}
+                >
+                  <img src={`/images/overview/${w.cover}-collage.webp`} alt="" loading="lazy" decoding="async" draggable="false" />
+                  <span class="mono">{w.title}</span>
+                </a>
+              ))}
+              <a class="dh-drw__all mono" href={`/work/${c.slug}/`} tabindex={ci === 0 ? undefined : -1}>
+                看「{c.cn}」全部 {c.count} 件 →
+              </a>
+            </div>
+          ))
+        }
+      </div>
+      <div class="dh-drw__box">
+        <div class="dh-drw__tabs" role="tablist" aria-label="作品分类">
+          {
+            drawer.map((c, i) => (
+              <button
+                type="button"
+                role="tab"
+                class="dh-drw__tab"
+                data-tab={c.slug}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                style={`--c:${c.color};--x:${i}`}
+              >
+                <b>{c.cn}</b>
+                <small class="mono">{c.en}</small>
+              </button>
+            ))
+          }
+        </div>
+        <div class="dh-drw__front" aria-hidden="true">
+          <span class="dh-drw__plate mono">WORKS · {drawer.reduce((n, c) => n + c.count, 0)} 件</span>
+          <span class="dh-drw__pull"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 · 大印章 -->
+  <div class="dh-scene dh-stp" data-stamp>
+    <div class="dh-stp__copy">
+      <p class="dh-k mono"><b>04</b> DESK · STAMP IT <span>按住印章，蓄满了松不松都行</span></p>
+      <h2 class="dh-stp__t">盖个章，<br />就算认识了。</h2>
+      <p class="dh-stp__alt">不想盖章？直接关注：
+        <a href="https://x.com/Tupo_Xiaoman" target="_blank" rel="noopener">X · @Tupo_Xiaoman ↗</a>
+        <a href="/work/social/">抖音 · 4.1 万粉丝 →</a>
+      </p>
+    </div>
+    <div class="dh-stp__stage" data-stp-stage>
+      <div class="dh-stp__cards" aria-live="polite">
+        <a class="dh-stp__follow dh-stp__follow--x" href="https://x.com/Tupo_Xiaoman" target="_blank" rel="noopener" tabindex="-1">
+          <span class="mono">FOLLOW ON X</span><b>@Tupo_Xiaoman</b><small>Build in Public · 多 Agent 工作流</small><i>关注 ↗</i>
+        </a>
+        <a class="dh-stp__follow dh-stp__follow--dy" href="/work/social/" tabindex="-1">
+          <span class="mono">抖音 · DOUYIN</span><b>4.1 万粉丝</b><small>独家签约 · 单条 417 万+ 播放</small><i>去看看 →</i>
+        </a>
+      </div>
+      <div class="dh-stp__paper" aria-hidden="true">
+        <span class="dh-stp__line mono">NO. 0521 · 小满到此一游</span>
+        <span class="dh-stp__ink"><i>小</i><i>满</i></span>
+        <span class="dh-stp__sign mono">FOLLOW CARD · 关注卡</span>
+      </div>
+      <button class="dh-stp__stamp" type="button" data-stp aria-label="大印章：按住蓄力，盖下去">
+        <span class="dh-stp__knob" aria-hidden="true"></span>
+        <span class="dh-stp__neck" aria-hidden="true"></span>
+        <span class="dh-stp__base" aria-hidden="true"><i>小满</i></span>
+        <span class="dh-stp__ring" aria-hidden="true"><i data-stp-fill></i></span>
+      </button>
+      <p class="dh-stp__tip mono" data-stp-tip>按住印章 ↓</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { holdPointer } from '../scripts/desk.js';
+
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isOn = () => document.documentElement.dataset.skin === 'brutal';
+
+  /* ---------- 01 胶片相机 ---------- */
+  const LINES = [
+    '你好，我是小满',
+    '五个月，从 0 涨到 4 万粉丝',
+    '用 AI 做内容、做工具、做短片',
+    '做到哪，发到哪',
+    '下一条视频拍什么呢……',
+    '谢谢你来我的桌面',
+  ];
+  const POSES = ['point', 'talk', 'think'];
+  function initCam(root: HTMLElement) {
+    const body = root.querySelector<HTMLElement>('[data-cam-body]')!;
+    const roll = root.querySelector<HTMLButtonElement>('[data-cam-roll]')!;
+    const shutter = root.querySelector<HTMLButtonElement>('[data-cam-shutter]')!;
+    const prints = root.querySelector<HTMLElement>('[data-cam-prints]')!;
+    const tip = root.querySelector<HTMLElement>('[data-cam-tip]')!;
+    const count = root.querySelector<HTMLElement>('[data-cam-count]')!;
+    let left = 24;
+    let shot = 0;
+    let loaded = false;
+
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      roll.classList.add('is-in');
+      roll.disabled = true;
+      shutter.disabled = false;
+      body.classList.add('is-loaded');
+      count.textContent = String(left);
+      tip.textContent = '装好了，咔嚓——（之后点快门还能再拍）';
+      setTimeout(snap, reduce() ? 0 : 380);
+    };
+
+    const snap = () => {
+      if (!loaded || left <= 0) return;
+      left -= 1;
+      count.textContent = String(left).padStart(2, '0');
+      body.classList.remove('is-snap');
+      void body.offsetWidth;
+      body.classList.add('is-snap');
+      const n = shot++;
+      const p = document.createElement('figure');
+      p.className = 'dh-print';
+      p.style.setProperty('--r', `${[-4, 5, -2, 7, -7, 3][n % 6]}deg`);
+      p.style.setProperty('--dx', `${(n % 3) * 26 - 26}px`);
+      p.innerHTML = `<span class="dh-print__ph"><img src="/images/ip/${POSES[n % 3]}.webp" alt="" draggable="false"></span><figcaption>${LINES[n % LINES.length]}</figcaption>`;
+      prints.appendChild(p);
+      while (prints.children.length > 4) prints.firstElementChild?.remove();
+      void p.offsetWidth;
+      p.classList.add('is-out');
+      setTimeout(() => p.classList.add('is-dev'), reduce() ? 0 : 650);
+      // 吐出来的照片可以拿起来挪
+      p.addEventListener('pointerdown', (e) => {
+        if (!isOn() || e.button > 0) return;
+        e.preventDefault();
+        const [tx = 0, ty = 0] = (p.style.translate || '0px 0px').split(' ').map((v) => parseFloat(v) || 0);
+        const sx = e.clientX;
+        const sy = e.clientY;
+        p.classList.add('is-held');
+        prints.appendChild(p);
+        holdPointer(
+          {
+            move: (x, y) => {
+              p.style.translate = `${tx + x - sx}px ${ty + y - sy}px`;
+            },
+            end: () => p.classList.remove('is-held'),
+          },
+          e
+        );
+      });
+      if (left === 0) {
+        shutter.disabled = true;
+        tip.textContent = '24 张拍完了，刷新一下再来一卷';
+      } else if (n > 0) tip.textContent = `还剩 ${left} 张，照片可以拿起来挪`;
+    };
+
+    roll.addEventListener('click', (e) => {
+      if (e.detail === 0) load(); // 键盘：回车直接装上
+    });
+    roll.addEventListener('pointerdown', (e) => {
+      if (!isOn() || loaded || e.button > 0) return;
+      e.preventDefault();
+      const r = roll.getBoundingClientRect();
+      const ox = e.clientX - (r.left + r.width / 2);
+      const oy = e.clientY - (r.top + r.height / 2);
+      const sx = r.left + r.width / 2;
+      const sy = r.top + r.height / 2;
+      roll.classList.add('is-held');
+      holdPointer(
+        {
+          move: (x, y) => {
+            roll.style.translate = `${x - ox - sx}px ${y - oy - sy}px`;
+            const b = body.getBoundingClientRect();
+            body.classList.toggle('is-over', x > b.left && x < b.right && y > b.top && y < b.bottom);
+          },
+          end: (x, y) => {
+            roll.classList.remove('is-held');
+            const b = body.getBoundingClientRect();
+            body.classList.remove('is-over');
+            if (x > b.left && x < b.right && y > b.top && y < b.bottom) load();
+            else {
+              roll.style.translate = '';
+              tip.textContent = '再往右一点，放到相机上';
+            }
+          },
+        },
+        e
+      );
+    });
+    shutter.addEventListener('click', snap);
+  }
+
+  /* ---------- 02 看片灯箱 ---------- */
+  function initLightbox(root: HTMLElement) {
+    const light = root.querySelector<HTMLElement>('[data-lb-light]')!;
+    const strip = root.querySelector<HTMLElement>('[data-lb-strip]')!;
+    const frames = [...strip.querySelectorAll<HTMLAnchorElement>('[data-lb-frame]')];
+    const dEl = root.querySelector<HTMLElement>('[data-lb-date]')!;
+    const tEl = root.querySelector<HTMLElement>('[data-lb-title]')!;
+    const kEl = root.querySelector<HTMLElement>('[data-lb-kind]')!;
+    const data = frames.map((f) => {
+      const [d, ...t] = (f.getAttribute('aria-label') || '').split(' ');
+      return { d, t: t.join(' ') };
+    });
+    let x = 0;
+    let cur = -1;
+    let moved = false;
+    const step = () => (frames[1]?.offsetLeft ?? 200) - (frames[0]?.offsetLeft ?? 0);
+    const minX = () => light.clientWidth / 2 - (frames[frames.length - 1].offsetLeft + frames[0].offsetWidth / 2);
+    const maxX = () => light.clientWidth / 2 - (frames[0].offsetLeft + frames[0].offsetWidth / 2);
+    const clamp = (v: number) => Math.max(minX() - 40, Math.min(maxX() + 40, v));
+    const set = (v: number) => {
+      x = v;
+      strip.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      const centre = light.clientWidth / 2 - x;
+      let best = 0;
+      frames.forEach((f, i) => {
+        if (Math.abs(f.offsetLeft + f.offsetWidth / 2 - centre) < Math.abs(frames[best].offsetLeft + frames[best].offsetWidth / 2 - centre)) best = i;
+      });
+      if (best !== cur) {
+        cur = best;
+        frames.forEach((f, i) => f.classList.toggle('is-on', i === best));
+        dEl.textContent = data[best].d;
+        tEl.textContent = data[best].t;
+        kEl.textContent = frames[best].dataset.kind || '';
+      }
+    };
+    const goTo = (i: number) => {
+      const k = Math.max(0, Math.min(frames.length - 1, i));
+      strip.classList.add('is-snap');
+      set(maxX() - k * step());
+      setTimeout(() => strip.classList.remove('is-snap'), 420);
+    };
+    set(maxX());
+    root.querySelector('[data-lb-prev]')!.addEventListener('click', () => goTo(cur - 1));
+    root.querySelector('[data-lb-next]')!.addEventListener('click', () => goTo(cur + 1));
+    strip.addEventListener('pointerdown', (e) => {
+      if (!isOn() || e.button > 0) return;
+      e.preventDefault();
+      const start = e.clientX;
+      const x0 = x;
+      moved = false;
+      strip.classList.add('is-held');
+      holdPointer(
+        {
+          move: (px) => {
+            if (Math.abs(px - start) > 4) moved = true;
+            set(clamp(x0 + px - start));
+          },
+          end: () => {
+            strip.classList.remove('is-held');
+            goTo(cur);
+          },
+        },
+        e
+      );
+    });
+    // 拖过就不算点进去
+    strip.addEventListener('click', (e) => {
+      if (moved) {
+        e.preventDefault();
+        moved = false;
+      }
+    });
+    new ResizeObserver(() => goTo(Math.max(cur, 0))).observe(light);
+  }
+
+  /* ---------- 03 卡片抽屉 ---------- */
+  function initDrawer(root: HTMLElement) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const fans = [...root.querySelectorAll<HTMLElement>('[data-fan]')];
+    const open = (slug: string) => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === slug)));
+      fans.forEach((f) => {
+        const on = f.dataset.fan === slug;
+        f.dataset.open = String(on);
+        f.querySelectorAll('a').forEach((a) => (on ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1')));
+      });
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => open(t.dataset.tab!));
+      t.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        n.focus();
+        open(n.dataset.tab!);
+      });
+    });
+  }
+
+  /* ---------- 04 大印章 ---------- */
+  function initStampScene(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>('[data-stp-stage]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-stp]')!;
+    const fill = root.querySelector<HTMLElement>('[data-stp-fill]')!;
+    const tip = root.querySelector<HTMLElement>('[data-stp-tip]')!;
+    const NEED = 900;
+    const slam = () => {
+      btn.style.setProperty('--p', '1');
+      stage.classList.remove('is-charging');
+      stage.classList.add('is-done');
+      tip.textContent = '盖好了！点卡片关注我';
+      stage.querySelectorAll<HTMLElement>('.dh-stp__follow').forEach((a) => a.removeAttribute('tabindex'));
+    };
+    btn.addEventListener('click', (e) => {
+      if (e.detail === 0 && !stage.classList.contains('is-done')) slam(); // 键盘直接盖
+      else if (stage.classList.contains('is-done')) {
+        // 再按一下：把卡收回去，重新盖
+        stage.classList.remove('is-done');
+        btn.style.setProperty('--p', '0');
+        fill.style.transform = '';
+        tip.textContent = '按住印章 ↓';
+      }
+    });
+    btn.addEventListener('pointerdown', (e) => {
+      if (!isOn() || e.button > 0 || stage.classList.contains('is-done')) return;
+      e.preventDefault();
+      const t0 = performance.now();
+      let done = false;
+      stage.classList.add('is-charging');
+      tip.textContent = '蓄力中……';
+      holdPointer(
+        {
+          move: (_x, _y, now) => {
+            if (done) return;
+            const p = Math.min(1, (now - t0) / (reduce() ? 1 : NEED));
+            btn.style.setProperty('--p', p.toFixed(3));
+            fill.style.transform = `scaleX(${p.toFixed(3)})`;
+            if (p >= 1) {
+              done = true;
+              slam();
+            }
+          },
+          end: () => {
+            if (done) return;
+            stage.classList.remove('is-charging');
+            btn.style.setProperty('--p', '0');
+            fill.style.transform = '';
+            tip.textContent = '再按久一点，要蓄满';
+          },
+        },
+        e
+      );
+    });
+  }
+
+  function init() {
+    const root = document.querySelector<HTMLElement>('.dh');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const cam = root.querySelector<HTMLElement>('[data-cam]');
+    const lb = root.querySelector<HTMLElement>('[data-lightbox]');
+    const drw = root.querySelector<HTMLElement>('[data-drawer]');
+    const stp = root.querySelector<HTMLElement>('[data-stamp]');
+    if (cam) initCam(cam);
+    if (lb) initLightbox(lb);
+    if (drw) initDrawer(drw);
+    if (stp) initStampScene(stp);
+  }
+  document.addEventListener('astro:page-load', init);
+  if (document.readyState !== 'loading') setTimeout(init, 0);
+</script>
+
+<style>
+  .dh {
+    display: none;
+  }
+  :global(html[data-skin='brutal']) .dh {
+    display: block;
+    overflow-x: clip;
+    --ink-c: var(--sk-edge, #171310);
+    --drop: var(--sk-drop, #171310);
+    --card: var(--bg-deep, #fffdf6);
+    padding-bottom: clamp(40px, 6vw, 90px);
+  }
+  .dh-scene {
+    position: relative;
+    width: min(1280px, calc(100% - clamp(32px, 6vw, 96px)));
+    margin: 0 auto;
+    padding: clamp(40px, 6vw, 90px) 0;
+  }
+  .dh-scene + .dh-scene {
+    border-top: 2.5px dashed var(--line);
+  }
+  .dh-k {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 clamp(18px, 2.4vw, 32px);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--gray);
+  }
+  .dh-k b {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--sk-yolk);
+    color: #171310;
+    border: 2px solid var(--ink-c);
+    box-shadow: 3px 3px 0 var(--drop);
+    letter-spacing: 0;
+  }
+  .dh-k span {
+    padding: 4px 10px;
+    background: var(--card);
+    border: 2px solid var(--ink-c);
+    border-radius: 20px;
+    color: var(--ink);
+    letter-spacing: 0.04em;
+    font-family: var(--font-serif);
+    font-weight: 900;
+  }
+
+  /* ================= 01 胶片相机 ================= */
+  .dh-cam {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: center;
+    min-height: min(820px, calc(100svh - 80px));
+    padding-top: clamp(100px, 10vw, 140px);
+  }
+  .dh-cam__hi {
+    margin: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .dh-cam__hello {
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(22px, 2.4vw, 34px);
+  }
+  .dh-cam__name {
+    width: fit-content;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(96px, 13vw, 200px);
+    line-height: 0.95;
+    letter-spacing: 0.04em;
+    padding: 0 0.12em 0.04em;
+    background: var(--sk-yolk);
+    color: #171310;
+    border: 3px solid var(--ink-c);
+    border-radius: 14px;
+    box-shadow: 8px 8px 0 var(--drop);
+    transform: rotate(-2deg);
+  }
+  .dh-cam__en {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--gray);
+    margin-top: 10px;
+  }
+  .dh-cam__lede {
+    max-width: 28em;
+    margin: 18px 0 0;
+    font-size: clamp(15px, 1.2vw, 17px);
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .dh-cam__tip {
+    display: inline-block;
+    margin: 22px 0 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    background: var(--card);
+    border: 2px dashed var(--ink-c);
+    border-radius: 8px;
+  }
+  .dh-cam__stage {
+    position: relative;
+    height: clamp(420px, 42vw, 560px);
+  }
+  /* 相机机身 */
+  .dh-cam__body {
+    position: absolute;
+    right: 4%;
+    top: 12%;
+    width: min(440px, 78%);
+    aspect-ratio: 1.45;
+    background: #2a2420;
+    border: 3.5px solid var(--ink-c);
+    border-radius: 22px;
+    box-shadow: 12px 12px 0 var(--drop), inset 0 -36% 0 #3a322c;
+    transform: rotate(3deg);
+    transition: transform 0.3s var(--sk-pop);
+  }
+  .dh-cam__body::before {
+    /* 皮纹带 */
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 34%;
+    height: 40%;
+    background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 7px), #8fc7e8;
+    border-block: 3px solid var(--ink-c);
+  }
+  .dh-cam__body.is-over {
+    transform: rotate(0deg) scale(1.04);
+  }
+  .dh-cam__top {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: -16%;
+    height: 22%;
+    background: var(--sk-yolk);
+    border: 3.5px solid var(--ink-c);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+  }
+  .dh-cam__dial {
+    position: absolute;
+    left: 10%;
+    top: -38%;
+    width: 18%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(#171310 0 6deg, #fffdf6 6deg 12deg);
+    border: 3px solid var(--ink-c);
+  }
+  .dh-cam__flash {
+    position: absolute;
+    right: 8%;
+    top: 18%;
+    width: 26%;
+    height: 56%;
+    background: #fffdf6;
+    border: 3px solid var(--ink-c);
+    border-radius: 6px;
+    background-image: repeating-linear-gradient(90deg, rgba(23, 19, 16, 0.18) 0 2px, transparent 2px 6px);
+  }
+  .dh-cam__brand {
+    position: absolute;
+    left: 7%;
+    top: 9%;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    color: #f2c546;
+  }
+  .dh-cam__lens {
+    position: absolute;
+    left: 50%;
+    top: 54%;
+    width: 46%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #fffdf6;
+    border: 3.5px solid var(--ink-c);
+    box-shadow: 6px 6px 0 var(--drop);
+    display: grid;
+    place-items: center;
+  }
+  .dh-cam__lens i {
+    width: 72%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #8fc7e8 0 12%, #23303a 13% 46%, #0d0b09 47%);
+    border: 3px solid var(--ink-c);
+    box-shadow: inset 0 0 0 7px #3a322c;
+  }
+  .dh-cam__count {
+    position: absolute;
+    right: 8%;
+    top: 9%;
+    min-width: 34px;
+    padding: 3px 6px;
+    font-size: 12px;
+    text-align: center;
+    color: #f2c546;
+    background: #0d0b09;
+    border: 2px solid var(--ink-c);
+    border-radius: 4px;
+  }
+  .dh-cam__slot {
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: -3px;
+    height: 10px;
+    background: #0d0b09;
+    border-radius: 6px 6px 0 0;
+  }
+  .dh-cam__shutter {
+    position: absolute;
+    right: 18%;
+    top: -27%;
+    width: 13%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #c7352b;
+    border: 3px solid var(--ink-c);
+    box-shadow: 0 4px 0 var(--ink-c);
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .dh-cam__shutter:disabled {
+    background: #7a6a5c;
+    cursor: not-allowed;
+  }
+  .dh-cam__shutter:not(:disabled):active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--ink-c);
+  }
+  .dh-cam__body.is-loaded .dh-cam__shutter:not(:disabled) {
+    animation: dh-pulse 1.6s var(--ease) infinite;
+  }
+  .dh-cam__blink {
+    position: absolute;
+    inset: -40%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffdf6 0 30%, transparent 65%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dh-cam__body.is-snap {
+    animation: dh-shake 0.36s var(--ease);
+  }
+  .dh-cam__body.is-snap .dh-cam__blink {
+    animation: dh-flash 0.5s var(--ease);
+  }
+  @keyframes dh-shake {
+    30% { transform: rotate(1deg) translate(-3px, 2px); }
+    60% { transform: rotate(4deg) translate(3px, -1px); }
+  }
+  @keyframes dh-flash {
+    0% { opacity: 0.95; }
+    100% { opacity: 0; }
+  }
+  @keyframes dh-pulse {
+    50% { transform: scale(1.12); }
+  }
+  /* 胶卷 */
+  .dh-cam__roll {
+    position: absolute;
+    left: 2%;
+    bottom: 8%;
+    width: 128px;
+    height: 76px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: grab;
+    touch-action: none;
+    z-index: 3;
+    transform: rotate(-12deg);
+    transition: opacity 0.35s var(--ease), scale 0.35s var(--ease);
+  }
+  .dh-cam__roll.is-held {
+    cursor: grabbing;
+    z-index: 6;
+  }
+  .dh-cam__roll.is-in {
+    opacity: 0;
+    scale: 0.3;
+    pointer-events: none;
+  }
+  .dh-cam__roll-can {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 86px;
+    height: 76px;
+    display: grid;
+    place-content: center;
+    gap: 2px;
+    background: linear-gradient(90deg, #f2c546 0 70%, #c7352b 70%);
+    border: 3px solid var(--ink-c);
+    border-radius: 12px;
+    box-shadow: 5px 5px 0 var(--drop);
+    color: #171310;
+    font-family: var(--font-black, sans-serif);
+    font-size: 17px;
+    line-height: 1;
+  }
+  .dh-cam__roll-can small {
+    font: 700 9px/1 var(--font-mono);
+  }
+  .dh-cam__roll-lip {
+    position: absolute;
+    left: 80px;
+    top: 18px;
+    width: 46px;
+    height: 38px;
+    background: #4a3426 repeating-linear-gradient(90deg, transparent 0 6px, #f1eee5 6px 9px, transparent 9px 12px) 0 3px / 100% 5px no-repeat;
+    border: 3px solid var(--ink-c);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+  }
+  /* 吐出来的拍立得 */
+  .dh-cam__prints {
+    position: absolute;
+    right: calc(4% + min(440px, 78%) / 2 - 90px);
+    top: calc(12% + min(440px, 78%) / 1.45 - 40px);
+    width: 180px;
+    height: 0;
+    z-index: 4;
+  }
+  .dh-cam__prints :global(.dh-print) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 180px;
+    margin: 0;
+    padding: 12px 12px 0;
+    background: #fffdf6;
+    border: 3px solid #171310;
+    border-radius: 6px;
+    box-shadow: 7px 7px 0 var(--drop);
+    cursor: grab;
+    touch-action: none;
+    transform: translate(var(--dx), -60px) rotate(0deg) scaleY(0.2);
+    transform-origin: 50% 0;
+    opacity: 0;
+    transition: transform 0.7s var(--sk-pop), opacity 0.2s;
+  }
+  .dh-cam__prints :global(.dh-print.is-out) {
+    transform: translate(var(--dx), 10px) rotate(var(--r));
+    opacity: 1;
+  }
+  .dh-cam__prints :global(.dh-print.is-held) {
+    cursor: grabbing;
+    box-shadow: 12px 14px 0 var(--drop);
+  }
+  .dh-cam__prints :global(.dh-print__ph) {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: #1d1712;
+    border: 2px solid #171310;
+  }
+  .dh-cam__prints :global(.dh-print__ph img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    filter: brightness(0.15) sepia(1) blur(5px);
+    opacity: 0.6;
+    transition: filter 2.6s var(--ease), opacity 2.6s var(--ease);
+  }
+  .dh-cam__prints :global(.dh-print.is-dev .dh-print__ph img) {
+    filter: none;
+    opacity: 1;
+  }
+  .dh-cam__prints :global(.dh-print figcaption) {
+    height: 46px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: 13px;
+    color: #171310;
+    text-align: center;
+  }
+
+  /* ================= 02 看片灯箱 ================= */
+  .dh-box__table {
+    position: relative;
+  }
+  .dh-box__light {
+    position: relative;
+    height: clamp(260px, 26vw, 340px);
+    overflow: hidden;
+    border: 3.5px solid var(--ink-c);
+    border-radius: 16px;
+    box-shadow: 10px 10px 0 var(--drop);
+    background:
+      linear-gradient(90deg, rgba(143, 199, 232, 0.25) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(rgba(143, 199, 232, 0.25) 1px, transparent 1px) 0 0 / 40px 40px,
+      radial-gradient(ellipse at 50% 50%, #ffffff 0%, #f7f4ea 55%, #e6dfcc 100%);
+  }
+  .dh-box__light::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 60px rgba(242, 197, 70, 0.35);
+  }
+  .dh-box__strip {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    display: flex;
+    gap: 0;
+    margin-top: calc(clamp(170px, 17vw, 220px) / -2);
+    height: clamp(170px, 17vw, 220px);
+    padding: 26px 0;
+    background:
+      radial-gradient(circle, #f7f4ea 0 3.2px, transparent 3.6px) 6px 5px / 22px 16px repeat-x,
+      radial-gradient(circle, #f7f4ea 0 3.2px, transparent 3.6px) 6px calc(100% - 5px) / 22px 16px repeat-x,
+      #171310;
+    border-block: 3px solid #171310;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    will-change: transform;
+  }
+  .dh-box__strip.is-held {
+    cursor: grabbing;
+  }
+  .dh-box__strip.is-snap {
+    transition: transform 0.4s var(--sk-pop);
+  }
+  .dh-box__frame {
+    position: relative;
+    flex: none;
+    width: clamp(180px, 18vw, 240px);
+    height: 100%;
+    padding: 0 9px;
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    -webkit-user-drag: none;
+  }
+  .dh-box__frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 2px solid #171310;
+    filter: saturate(0.6) sepia(0.35) brightness(0.85);
+    opacity: 0.75;
+    transition: filter 0.3s var(--ease), opacity 0.3s var(--ease), transform 0.3s var(--sk-pop);
+    pointer-events: none;
+  }
+  .dh-box__frame.is-on img {
+    filter: none;
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  .dh-box__no {
+    position: absolute;
+    left: 12px;
+    top: -21px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: #f2c546;
+  }
+  .dh-box__loupe {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(210px, 21vw, 280px);
+    height: clamp(210px, 21vw, 280px);
+    transform: translate(-50%, -50%);
+    border: 5px solid #171310;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 0 3px #f2c546, 8px 8px 0 3px rgba(23, 19, 16, 0.5);
+  }
+  .dh-box__loupe::after {
+    content: '';
+    position: absolute;
+    right: -48px;
+    bottom: -40px;
+    width: 70px;
+    height: 22px;
+    background: #171310;
+    border-radius: 11px;
+    transform: rotate(40deg);
+  }
+  .dh-box__read {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    margin: 22px auto 0;
+    max-width: 640px;
+  }
+  .dh-box__read p {
+    margin: 0;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  .dh-box__read p span {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--gray);
+  }
+  .dh-box__read p b {
+    padding: 6px 16px;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(20px, 2vw, 28px);
+    background: var(--sk-yolk);
+    color: #171310;
+    border: 2.5px solid var(--ink-c);
+    border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--drop);
+    transform: rotate(-1.5deg);
+  }
+  .dh-box__read p small {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .dh-box__read button,
+  .dh-drw__tab {
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .dh-box__read button {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+    background: var(--card);
+    border: 2.5px solid var(--ink-c);
+    border-radius: 50%;
+    box-shadow: 4px 4px 0 var(--drop);
+    transition: transform 0.15s var(--sk-pop), box-shadow 0.15s;
+  }
+  .dh-box__read button:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+  }
+
+  /* ================= 03 卡片抽屉 ================= */
+  .dh-drw__stage {
+    position: relative;
+    max-width: 980px;
+    margin: 0 auto;
+    padding-top: clamp(250px, 26vw, 330px);
+  }
+  .dh-drw__fans {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 60px;
+    pointer-events: none;
+  }
+  .dh-drw__fan {
+    position: absolute;
+    inset: 0;
+  }
+  .dh-drw__card {
+    position: absolute;
+    left: 50%;
+    bottom: 40px;
+    width: clamp(170px, 18vw, 240px);
+    margin-left: calc(clamp(170px, 18vw, 240px) / -2);
+    padding: 8px 8px 0;
+    background: var(--card);
+    border: 3px solid var(--ink-c);
+    border-radius: 10px;
+    box-shadow: 6px 6px 0 var(--drop);
+    color: var(--ink);
+    text-decoration: none;
+    transform-origin: 50% 160%;
+    transform: translateY(70%) rotate(0deg) scale(0.9);
+    opacity: 0;
+    transition: transform 0.5s var(--sk-pop), opacity 0.25s var(--ease);
+    transition-delay: calc((var(--i) + 2) * 30ms);
+  }
+  .dh-drw__card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 2px solid var(--ink-c);
+    border-radius: 6px;
+  }
+  .dh-drw__card span {
+    display: block;
+    padding: 8px 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dh-drw__fan[data-open='true'] .dh-drw__card {
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateX(calc(var(--i) * clamp(80px, 11vw, 160px))) translateY(calc(var(--i) * var(--i) * 8px - 30px)) rotate(calc(var(--i) * 9deg));
+  }
+  .dh-drw__fan[data-open='true'] .dh-drw__card:hover,
+  .dh-drw__fan[data-open='true'] .dh-drw__card:focus-visible {
+    z-index: 2;
+    transform: translateX(calc(var(--i) * clamp(80px, 11vw, 160px))) translateY(-60px) rotate(calc(var(--i) * 4deg)) scale(1.06);
+  }
+  .dh-drw__all {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 3;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--ink-c);
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 var(--drop);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.3s var(--ease);
+  }
+  .dh-drw__fan[data-open='true'] .dh-drw__all {
+    pointer-events: auto;
+    opacity: 1;
+  }
+  .dh-drw__box {
+    position: relative;
+    z-index: 2;
+  }
+  .dh-drw__tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 18px;
+  }
+  .dh-drw__tab {
+    display: grid;
+    gap: 3px;
+    justify-items: center;
+    padding: 10px 4px 14px;
+    margin-bottom: -6px;
+    background: var(--c);
+    border: 3px solid var(--ink-c);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    color: #171310;
+    transform: translateY(10px);
+    transition: transform 0.3s var(--sk-pop);
+  }
+  .dh-drw__tab b {
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(13px, 1.3vw, 17px);
+  }
+  .dh-drw__tab small {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  .dh-drw__tab:hover {
+    transform: translateY(2px);
+  }
+  .dh-drw__tab[aria-selected='true'] {
+    transform: translateY(-14px);
+  }
+  .dh-drw__front {
+    position: relative;
+    height: clamp(120px, 12vw, 160px);
+    background:
+      repeating-linear-gradient(90deg, rgba(23, 19, 16, 0.06) 0 2px, transparent 2px 18px),
+      var(--card);
+    border: 3.5px solid var(--ink-c);
+    border-radius: 6px 6px 18px 18px;
+    box-shadow: 10px 10px 0 var(--drop);
+    display: grid;
+    place-items: center;
+    gap: 10px;
+    align-content: center;
+  }
+  .dh-drw__plate {
+    padding: 6px 14px;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    color: #171310;
+    background: #f2c546;
+    border: 2.5px solid #171310;
+    border-radius: 4px;
+  }
+  .dh-drw__pull {
+    width: 90px;
+    height: 16px;
+    border: 3px solid #171310;
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
+    background: #f2c546;
+  }
+
+  /* ================= 04 大印章 ================= */
+  .dh-stp {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: center;
+  }
+  .dh-stp__t {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(40px, 5vw, 72px);
+    line-height: 1.12;
+  }
+  .dh-stp__alt {
+    margin: 22px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .dh-stp__alt a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dh-stp__stage {
+    position: relative;
+    height: clamp(460px, 44vw, 560px);
+  }
+  .dh-stp__paper {
+    position: absolute;
+    left: 50%;
+    bottom: 6%;
+    width: min(400px, 82%);
+    aspect-ratio: 1.5;
+    transform: translateX(-50%) rotate(-2deg);
+    background: var(--card);
+    border: 3px solid var(--ink-c);
+    border-radius: 10px;
+    box-shadow: 9px 9px 0 var(--drop);
+    z-index: 2;
+  }
+  .dh-stp__paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--sk-sky);
+    border: 3px solid var(--ink-c);
+    border-radius: 10px;
+    transform: translate(12px, 12px) rotate(4deg);
+  }
+  .dh-stp__line,
+  .dh-stp__sign {
+    position: absolute;
+    left: 18px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--gray);
+  }
+  .dh-stp__line {
+    top: 14px;
+  }
+  .dh-stp__sign {
+    bottom: 14px;
+  }
+  .dh-stp__ink {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 42%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(36px, 4vw, 54px);
+    line-height: 1;
+    color: #c7352b;
+    border: 5px solid #c7352b;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 5px var(--card), inset 0 0 0 8px #c7352b;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1.6);
+    opacity: 0;
+  }
+  .dh-stp__ink i {
+    font-style: normal;
+  }
+  .dh-stp__stage.is-done .dh-stp__ink {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    transition: transform 0.25s cubic-bezier(0.2, 2, 0.4, 1), opacity 0.1s;
+  }
+  .dh-stp__stage.is-done .dh-stp__paper {
+    animation: dh-thud 0.4s var(--ease);
+  }
+  @keyframes dh-thud {
+    30% { transform: translateX(-50%) rotate(-2deg) translateY(6px) scale(0.985, 0.97); }
+  }
+  /* 印章本体 */
+  .dh-stp__stamp {
+    --p: 0;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 170px;
+    height: 250px;
+    margin-left: -85px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: grab;
+    z-index: 3;
+    touch-action: none;
+    transform: translateY(calc(var(--p) * 60px)) rotate(calc(var(--p) * -6deg + 6deg));
+    transition: transform 0.45s var(--sk-pop);
+  }
+  .dh-stp__stage.is-charging .dh-stp__stamp {
+    transition: none;
+    cursor: grabbing;
+    animation: dh-tremble 0.08s linear infinite;
+  }
+  .dh-stp__stage.is-done .dh-stp__stamp {
+    transform: translate(-260px, 250px) rotate(-16deg) scale(0.7);
+    transition: transform 0.6s var(--sk-pop) 0.15s;
+    cursor: pointer;
+  }
+  @keyframes dh-tremble {
+    50% { translate: 1.5px 0; }
+  }
+  .dh-stp__knob {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 96px;
+    height: 96px;
+    margin-left: -48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #5a504a 0 16%, #2a2420 42%, #171310 100%);
+    border: 3.5px solid var(--ink-c);
+    box-shadow: 6px 6px 0 var(--drop);
+  }
+  .dh-stp__neck {
+    position: absolute;
+    left: 50%;
+    top: 84px;
+    width: 46px;
+    height: 70px;
+    margin-left: -23px;
+    background: linear-gradient(90deg, #171310, #3a322c 50%, #171310);
+    border: 3.5px solid var(--ink-c);
+  }
+  .dh-stp__base {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 148px;
+    height: 84px;
+    background: var(--sk-yolk);
+    border: 3.5px solid var(--ink-c);
+    border-radius: 10px;
+    box-shadow: 7px 7px 0 var(--drop);
+    display: grid;
+    place-items: end center;
+  }
+  .dh-stp__base::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: -12px;
+    height: 12px;
+    background: #c7352b;
+    border: 3px solid var(--ink-c);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+  }
+  .dh-stp__base i {
+    font-style: normal;
+    padding-bottom: 10px;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: 26px;
+    color: #171310;
+    transform: scaleX(-1); /* 章面是反字 */
+  }
+  .dh-stp__ring {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -30px;
+    height: 10px;
+    background: var(--card);
+    border: 2.5px solid var(--ink-c);
+    border-radius: 6px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .dh-stp__ring i {
+    display: block;
+    height: 100%;
+    background: #c7352b;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+  .dh-stp__stage.is-charging .dh-stp__ring {
+    opacity: 1;
+  }
+  .dh-stp__tip {
+    position: absolute;
+    right: 0;
+    top: 30px;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    background: var(--card);
+    border: 2px dashed var(--ink-c);
+    border-radius: 8px;
+    transform: rotate(3deg);
+  }
+  /* 盖完蹦出来的关注卡 */
+  .dh-stp__cards {
+    position: absolute;
+    left: 50%;
+    bottom: 12%;
+    width: 0;
+    height: 0;
+    z-index: 4;
+  }
+  .dh-stp__follow {
+    position: absolute;
+    left: -130px;
+    top: -170px;
+    width: 260px;
+    padding: 16px 18px;
+    display: grid;
+    gap: 6px;
+    border: 3px solid var(--ink-c);
+    border-radius: 12px;
+    box-shadow: 7px 7px 0 var(--drop);
+    text-decoration: none;
+    color: #171310;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(80px) scale(0.6);
+    transition: transform 0.6s var(--sk-pop), opacity 0.25s var(--ease);
+  }
+  .dh-stp__follow span {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+  .dh-stp__follow b {
+    font-family: var(--font-black, sans-serif);
+    font-weight: 400;
+    font-size: 24px;
+  }
+  .dh-stp__follow small {
+    font-size: 12px;
+  }
+  .dh-stp__follow i {
+    justify-self: start;
+    margin-top: 6px;
+    padding: 5px 12px;
+    font-style: normal;
+    font-size: 13px;
+    font-weight: 700;
+    border: 2.5px solid #171310;
+    border-radius: 20px;
+    background: #fffdf6;
+  }
+  .dh-stp__follow--x {
+    background: #171310;
+    color: #fffdf6;
+    border-color: #171310;
+  }
+  .dh-stp__follow--x i {
+    color: #171310;
+  }
+  .dh-stp__follow--dy {
+    background: var(--sk-sky);
+  }
+  .dh-stp__stage.is-done .dh-stp__follow {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .dh-stp__stage.is-done .dh-stp__follow--x {
+    transform: translate(-145px, -215px) rotate(-6deg);
+    transition-delay: 0.25s;
+  }
+  .dh-stp__stage.is-done .dh-stp__follow--dy {
+    transform: translate(145px, -195px) rotate(5deg);
+    transition-delay: 0.38s;
+  }
+  .dh-stp__follow:hover {
+    z-index: 2;
+  }
+
+  @media (max-width: 900px) {
+    .dh-cam,
+    .dh-stp {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dh-cam {
+      min-height: 0;
+      padding-top: 110px;
+    }
+    .dh-cam__stage {
+      height: 430px;
+    }
+    .dh-cam__body {
+      right: 2%;
+      width: 76%;
+    }
+    .dh-cam__roll {
+      bottom: 4%;
+    }
+    .dh-drw__tabs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 0 8px;
+    }
+    .dh-drw__tab {
+      margin-bottom: 0;
+      border-bottom: 3px solid var(--ink-c);
+      border-radius: 10px;
+      transform: none;
+    }
+    .dh-drw__tab[aria-selected='true'] {
+      transform: translateY(-6px);
+    }
+    .dh-drw__tabs {
+      margin-bottom: 10px;
+    }
+    .dh-drw__stage {
+      padding-top: 290px;
+    }
+    .dh-drw__card {
+      width: 132px;
+      margin-left: -66px;
+    }
+    .dh-drw__fan[data-open='true'] .dh-drw__card {
+      transform: translateX(calc(var(--i) * 58px)) translateY(calc(var(--i) * var(--i) * 6px)) rotate(calc(var(--i) * 9deg));
+    }
+    .dh-drw__all {
+      right: auto;
+      left: 0;
+    }
+    .dh-stp__stage {
+      height: 520px;
+    }
+    .dh-stp__follow {
+      width: 210px;
+      left: -105px;
+    }
+    .dh-stp__stage.is-done .dh-stp__follow--x {
+      transform: translate(-60px, -250px) rotate(-5deg);
+    }
+    .dh-stp__stage.is-done .dh-stp__follow--dy {
+      transform: translate(60px, -120px) rotate(5deg);
+    }
+    .dh-stp__stage.is-done .dh-stp__stamp {
+      transform: translate(-90px, 300px) rotate(-16deg) scale(0.55);
+    }
+    .dh-box__loupe::after {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dh *,
+    .dh :global(*) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>

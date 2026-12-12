@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import StarPlate from '../components/StarPlate.astro';
 import Field from '../components/Field.astro';
+// 拼贴风首页「小满的桌面」（src/components/DeskHome.astro）先不挂：平面版真人觉得丑，等定了 3D 方案再上
 import { practice } from '../data/practice';
 import { categories } from '../data/categories';
 const visibleCategories = categories.filter((c) => !c.hidden);
@@ -14,7 +15,7 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     <div class="hero__grid">
       <div class="hero__intro">
         <div class="hero__top" data-reveal>
-          <p class="mono" data-boot>Film · Game · VFX · Poster</p>
+          <p class="mono" data-boot>AI · Social · Tools · Build in Public</p>
         </div>
 
         <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal data-physics>
@@ -34,12 +35,18 @@ const visibleCategories = categories.filter((c) => !c.hidden);
           <p class="hero__signature" data-reveal data-misreg data-text="小满">小满</p>
 
         <p class="hero__lede-s" data-reveal style="--d:1">
-          Short films, game levels and VFX — written, built and cut by one person. AI where
-          it actually helps. Digital Media Technology student in Suzhou.
+          Content, tools and short films made with AI — and the process posted as I go. Signed
+          Douyin creator, 40K followers.
           <span class="cn"
-            >短片、游戏场景、特效 —— 一个人写、一个人搭、一个人剪，AI 只在我需要它的时候上场。苏州，数字媒体技术专业在读。</span
+            >用 AI 做内容、做工具、做短片，做到哪发到哪。抖音独家签约作者，4 万粉丝。苏州，数字媒体技术专业在读。</span
           >
         </p>
+        <!-- 首屏只放关注入口，不写「找我合作」 -->
+        <div class="hero__follow" data-reveal style="--d:2">
+          <span class="mono hero__follow-k">Follow <span>关注</span></span>
+          <a class="btn btn--solid" href="https://x.com/Tupo_Xiaoman" target="_blank" rel="noopener" data-cursor="hover">X · @Tupo_Xiaoman ↗</a>
+          <a class="btn" href="/work/social/" data-cursor="hover">抖音 · 4.1 万粉丝 →</a>
+        </div>
           <a class="hero__descend mono" href="#creative-atlas">SCROLL TO EXPLORE <span>向下，循星而行 ↓</span></a>
         </div>
       </div>
@@ -241,6 +248,9 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     .hero__globe { position:relative; grid-column:2; grid-row:3; width:100%; max-width:none; aspect-ratio:auto; scroll-margin-top:100px; }
     .hero__descend { display:flex; gap:20px; width:fit-content; margin-top:40px; color:var(--gray); font-size:9px; text-decoration:none; }
     .hero__descend span { letter-spacing:.1em; }
+    .hero__follow { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-top:28px; }
+    .hero__follow-k { margin-right:6px; font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--gray); }
+    .hero__follow-k span { margin-left:6px; letter-spacing:.1em; }
     @media(min-width:1000px) {
       .hero--instrument { padding-block:56px 24px; gap:36px; }
       .hero__descend { margin-top:8px; }
@@ -529,9 +539,9 @@ const visibleCategories = categories.filter((c) => !c.hidden);
       padding: 7px;
       overflow: hidden;
       background: #fffdf6;
-      border: 3px solid var(--sk-edge, var(--ink));
+      border: 3px solid var(--sk-edge, var(--line));
       border-radius: 18px;
-      box-shadow: 5px 5px 0 var(--sk-drop, var(--ink));
+      box-shadow: 5px 5px 0 var(--sk-drop, transparent);
       transform: rotate(7deg);
       transition: transform 0.45s var(--sk-pop, var(--ease)), box-shadow 0.45s var(--sk-pop, var(--ease));
     }
@@ -577,11 +587,11 @@ const visibleCategories = categories.filter((c) => !c.hidden);
       font-weight: 600;
       line-height: 1.4;
       text-align: left;
-      color: var(--sk-on, #171310);
-      background: var(--sk-yolk, #f2c546);
-      border: 2.5px solid var(--sk-edge, var(--ink));
+      color: var(--sk-on, #fff);
+      background: var(--sk-yolk, var(--accent));
+      border: 2.5px solid var(--sk-edge, var(--line));
       border-radius: 14px 14px 2px 14px;
-      box-shadow: 3px 3px 0 var(--sk-drop, var(--ink));
+      box-shadow: 3px 3px 0 var(--sk-drop, transparent);
       opacity: 0;
       transform: translateY(8px) scale(0.85);
       transform-origin: 100% 100%;
@@ -599,7 +609,7 @@ const visibleCategories = categories.filter((c) => !c.hidden);
     @media (hover: hover) {
       .xm:hover .xm__card {
         transform: rotate(-3deg) translate(-4px, -6px);
-        box-shadow: 10px 12px 0 var(--sk-drop, var(--ink));
+        box-shadow: 10px 12px 0 var(--sk-drop, transparent);
       }
       .xm:hover .xm__curl {
         transform: scale(1);
